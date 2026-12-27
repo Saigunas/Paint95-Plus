@@ -55,6 +55,23 @@ try {
                     $port = $candidate
                     break
                 }
+                if ($existing.StatusCode -eq 200 -and $existing.Content.Trim() -match '^[a-fA-F0-9]{64}$') {
+                    Invoke-WebRequest -Method Post -Uri "http://127.0.0.1:$candidate/__paint_dev_stop" -UseBasicParsing -TimeoutSec 3 | Out-Null
+                    for ($retry = 0; $retry -lt 20; $retry++) {
+                        Start-Sleep -Milliseconds 100
+                        $retryProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $candidate)
+                        try {
+                            $retryProbe.Start()
+                            $port = $candidate
+                            $startServer = $true
+                            break
+                        } catch {
+                        } finally {
+                            $retryProbe.Stop()
+                        }
+                    }
+                    if ($port) { break }
+                }
             } catch {
                 # Try the other stable local app port.
             }
