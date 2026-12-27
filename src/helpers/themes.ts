@@ -156,9 +156,12 @@ export function applyTheme(host: HTMLElement, theme?: Theme): void {
       host.style.removeProperty(property);
     }
   }
-  host.style.setProperty('--canvas-image', theme?.backgroundImage
+  host.style.backgroundImage = theme?.backgroundImage
     ? `url("${theme.backgroundImage}")`
-    : 'none');
+    : 'none';
+  host.style.backgroundSize = 'cover';
+  host.style.backgroundPosition = 'center';
+  host.style.backgroundRepeat = 'no-repeat';
 }
 
 export function applyStoredTheme(host: HTMLElement): void {

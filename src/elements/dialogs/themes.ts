@@ -238,7 +238,7 @@ export class Themes extends LitElement {
             ${THEME_ITEMS.map(({ property, label }) => html`
               <div class="color-row">
               <label for="${this.inputId(property)}">${label}</label>
-              ${property === '--canvas'
+              ${property === '--button-face'
                 ? html`<div class="app-background-controls">
                     <label class="upload-image ${this.isPresetSelected ? 'disabled' : ''}">Upload image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" ?disabled="${this.isPresetSelected}" @change="${(event: Event) => this.uploadBackground(event)}" /></label>
                     ${this.draftImageName && !this.isPresetSelected
