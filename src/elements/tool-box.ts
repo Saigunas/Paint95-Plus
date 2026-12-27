@@ -99,13 +99,15 @@ export class ToolBox extends LitElement {
       }
 
       .tools.sidebar {
-        display: grid;
-        grid-template-columns: repeat(2, 25px);
-        grid-template-rows: repeat(8, 25px);
-        grid-auto-flow: column;
-        grid-auto-columns: 25px;
+        display: grid !important;
+        grid-template-columns: 25px 25px !important;
+        grid-template-rows: repeat(8, 25px) !important;
+        grid-auto-flow: column !important;
+        grid-auto-columns: 25px !important;
+        grid-auto-rows: 25px !important;
         flex: none;
         width: 50px;
+        height: 200px;
       }
 
       :host(.persistent) > .tools {
