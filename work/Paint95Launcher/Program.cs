@@ -9,6 +9,9 @@ using System.Windows.Forms;
 internal static class Program
 {
     private const string ResourceName = "Paint95Plus.app.zip";
+    // Keep one origin between launches so the app's localStorage settings
+    // (themes, layout, canvas size, and the last session) are retained.
+    private const int AppPort = 4174;
     private const int DefaultWidth = 1100;
     private const int DefaultHeight = 780;
 
@@ -29,7 +32,7 @@ internal static class Program
             appArchive = buffer.ToArray();
         }
 
-        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, AppPort);
         try
         {
             listener.Start();
