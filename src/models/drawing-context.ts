@@ -192,6 +192,14 @@ export interface DrawingContext {
      * Determines if the tool box is visible.
      */
     toolBox: boolean;
+    /** How many horizontal rows the tools occupy. */
+    toolRows: 1 | 2;
+    /** Whether tool choices stay visible or open as a popup. */
+    toolOptions: 'popup' | 'persistent';
+    /** The order of the tools within a two-row layout. */
+    toolOrder: 'classic' | 'sequential';
+    /** Whether the tools sit inside a recessed frame. */
+    toolFrame: boolean;
     /**
      * Determines if the text toolbar is visible. This property is set to true
      * if text editing is active, and the user has the text toolbar enabled.

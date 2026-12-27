@@ -2,18 +2,12 @@ import hotkeys from 'hotkeys-js';
 import { css, CSSResultGroup, html, LitElement, TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { createDrawingContext } from '../data/drawing-context';
-import {
-  connectApp,
-  disconnectApp,
-  isActiveApp,
-} from '../helpers/active-app';
+import { connectApp, disconnectApp, isActiveApp } from '../helpers/active-app';
 import { getShownBarOffset, pressDockedBar } from '../helpers/bar-drag';
-import {
-  changeToolSize,
-  getToolSizeStep,
-} from '../helpers/change-tool-size';
+import { changeToolSize, getToolSizeStep } from '../helpers/change-tool-size';
 import { deselectTextToolWhenZoomedIn } from '../helpers/deselect-text-tool-when-zoomed-in';
 import { getLaunchImage } from '../helpers/file-handling-api';
+import { getLastSession, saveLastSession } from '../helpers/last-session';
 import {
   type Bar,
   type DockSide,
@@ -23,6 +17,7 @@ import { hasUnsavedChanges } from '../helpers/handle-unsaved-changes';
 import { isDialogOpen } from '../helpers/dialog';
 import { History } from '../helpers/history';
 import { inlineStyle } from '../helpers/inline-style';
+import { applyStoredTheme } from '../helpers/themes';
 import { isHelpKey } from '../helpers/help-keys';
 import { isPointerHeld } from '../helpers/is-pointer-held';
 import { normalizeHotkey } from '../helpers/normalize-hotkey';
@@ -32,6 +27,7 @@ import {
   scaleSelection,
 } from '../helpers/scale-selection';
 import { isThumbnailShown } from '../helpers/show-thumbnail';
+import { openDocument } from '../helpers/open-document';
 import { getTextEditing } from '../helpers/text-editing';
 import { updateContext } from '../helpers/update-context';
 import { menus } from '../menus/all';
@@ -82,6 +78,12 @@ export class App extends LitElement {
    */
   private readonly resizeListener = (): void => this.requestUpdate();
   private previousTitle = '';
+  private lastDocumentGeneration?: number;
+  private restoringLastSession = false;
+  private autosaveTimer?: ReturnType<typeof setTimeout>;
+  private readonly pageHideListener = (): void => {
+    void this.saveCurrentSession();
+  };
 
   static get styles(): CSSResultGroup {
     return css`
@@ -234,7 +236,7 @@ export class App extends LitElement {
         min-height: 374px;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
       }
 
       div.layout > paint-menu-bar {
@@ -245,16 +247,20 @@ export class App extends LitElement {
         grid-row: 2;
       }
 
-      div.work-area ~ paint-tool-bar {
-        grid-row: 4;
+      div.layout > paint-tool-bar.tool-box {
+        grid-row: 3;
       }
 
-      div.layout > paint-status-bar {
+      div.work-area ~ paint-tool-bar {
         grid-row: 5;
       }
 
+      div.layout > paint-status-bar {
+        grid-row: 6;
+      }
+
       div.work-area {
-        grid-row: 3;
+        grid-row: 4;
         overflow: hidden;
         display: flex;
       }
@@ -263,14 +269,58 @@ export class App extends LitElement {
         flex: 1;
       }
 
-      div.work-area > paint-tool-bar {
-        width: 57px;
-        min-width: 57px;
-      }
-
       paint-tool-bar {
         display: flex;
         flex-direction: column;
+      }
+
+      paint-tool-bar.tool-box {
+        min-width: 0;
+      }
+
+      paint-tool-bar.tool-box paint-ruler {
+        box-sizing: border-box;
+        width: 100%;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        flex: none;
+        margin-top: 0;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-1 {
+        max-width: 400px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-2 {
+        max-width: 200px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-1.persistent {
+        max-width: 441px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-2.persistent {
+        max-width: 241px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-1.framed {
+        max-width: 406px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-2.framed {
+        max-width: 206px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-1.persistent.framed {
+        max-width: 447px;
+      }
+
+      paint-tool-bar.tool-box paint-tool-box.rows-2.persistent.framed {
+        max-width: 247px;
       }
 
       paint-tool-bar.color-box {
@@ -347,6 +397,7 @@ export class App extends LitElement {
       const newContext = event.detail;
       deselectTextToolWhenZoomedIn(newContext);
       this.drawingContext = newContext;
+      this.trackDocument(newContext);
     }) as EventListener);
     this.addEventListener('invoke-action', ((event: CustomEvent) => {
       event.detail(this.drawingContext);
@@ -360,9 +411,7 @@ export class App extends LitElement {
     this.addEventListener('close-context-menu', () => {
       this.selectionMenuPosition = undefined;
     });
-    this.addEventListener('canvas-ready', () =>
-      getLaunchImage(this.drawingContext),
-    );
+    this.addEventListener('canvas-ready', () => void this.restoreLastSession());
 
     registerDragDrop(this);
 
@@ -436,36 +485,39 @@ export class App extends LitElement {
           .entries="${menus}"
           .drawingContext="${this.drawingContext}"
         ></paint-menu-bar>
-        ${this.renderDockedColorBox('top')}
+        ${this.renderDockedColorBox('top')} ${this.renderToolBox()}
         <div class="work-area">
-          ${this.renderDockedToolBox('left')}
           <paint-canvas
             .drawingContext="${this.drawingContext}"
             .menuBarActive="${this.isMenuBarActive}"
           ></paint-canvas>
-          ${this.renderDockedToolBox('right')}
         </div>
         ${this.renderDockedColorBox('bottom')}
-        ${this.drawingContext.view.statusBar
-          ? html` <paint-status-bar
-              helpText="${this.helpText}"
-              coordinateText="${this.coordinateText}"
-              areaText="${this.areaText}"
-            ></paint-status-bar>`
-          : ''}
+        ${
+          this.drawingContext.view.statusBar
+            ? html` <paint-status-bar
+                helpText="${this.helpText}"
+                coordinateText="${this.coordinateText}"
+                areaText="${this.areaText}"
+              ></paint-status-bar>`
+            : ''
+        }
       </div>
-      ${this.drawingContext.view.textToolbar
-        ? html` <paint-dialog-text-toolbar
-            .drawingContext="${this.drawingContext}"
-          ></paint-dialog-text-toolbar>`
-        : ''}
-      ${this.renderFloatingBar('toolBox')}
+      ${
+        this.drawingContext.view.textToolbar
+          ? html` <paint-dialog-text-toolbar
+              .drawingContext="${this.drawingContext}"
+            ></paint-dialog-text-toolbar>`
+          : ''
+      }
       ${this.renderFloatingBar('colorBox')}
-      ${isThumbnailShown(this.drawingContext)
-        ? html` <paint-dialog-thumbnail
-            .drawingContext="${this.drawingContext}"
-          ></paint-dialog-thumbnail>`
-        : ''}
+      ${
+        isThumbnailShown(this.drawingContext)
+          ? html` <paint-dialog-thumbnail
+              .drawingContext="${this.drawingContext}"
+            ></paint-dialog-thumbnail>`
+          : ''
+      }
       <paint-help class="help"></paint-help>
       <paint-context-menu
         label="Selection"
@@ -485,23 +537,14 @@ export class App extends LitElement {
     return view[bar] && place.docked && place.side === side;
   }
 
-  /**
-   * Shows the tool box docked at the given side, if it is there: beside the
-   * picture's area, at the left or the right.
-   */
-  private renderDockedToolBox(side: DockSide): TemplateResult | '' {
-    return this.isDockedAt('toolBox', side)
-      ? html` <paint-tool-bar
-          class="${side}"
-          @pointerdown="${(event: PointerEvent) =>
-            pressDockedBar(this, 'toolBox', event)}"
-        >
+  /** Shows the tool box in a wrapping row above the picture's area. */
+  private renderToolBox(): TemplateResult | '' {
+    return this.drawingContext.view.toolBox
+      ? html` <paint-tool-bar class="tool-box">
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
-            style="${inlineStyle({
-              'margin-top': `${getShownBarOffset(this, 'toolBox') - 2}px`,
-            })}"
+            class="rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOptions} ${this.drawingContext.view.toolFrame ? 'framed' : ''}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
         </paint-tool-bar>`
@@ -569,6 +612,59 @@ export class App extends LitElement {
     }
   }
 
+  private async restoreLastSession(): Promise<void> {
+    this.restoringLastSession = true;
+    try {
+      const session = await getLastSession();
+      if (session && this.drawingContext.canvas) {
+        const file = new File([session.image], 'Paint95-session.png', {
+          type: 'image/png',
+        });
+        await openDocument(file, undefined, this.drawingContext);
+        this.drawingContext.document.title = session.title;
+        this.drawingContext.document.dirty = session.dirty;
+        updateContext(this);
+      }
+    } catch {
+      // The app still starts with a new canvas if session storage is unavailable.
+    } finally {
+      this.restoringLastSession = false;
+      this.lastDocumentGeneration = this.drawingContext.document.generation;
+    }
+    getLaunchImage(this.drawingContext);
+  }
+
+  private trackDocument(context: DrawingContext): void {
+    const generationChanged =
+      this.lastDocumentGeneration !== undefined &&
+      this.lastDocumentGeneration !== context.document.generation;
+    this.lastDocumentGeneration = context.document.generation;
+    if (
+      !this.restoringLastSession &&
+      (context.document.dirty || generationChanged)
+    ) {
+      this.scheduleSessionSave();
+    }
+  }
+
+  private scheduleSessionSave(): void {
+    if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+    this.autosaveTimer = setTimeout(() => {
+      this.autosaveTimer = undefined;
+      void this.saveCurrentSession();
+    }, 350);
+  }
+
+  private async saveCurrentSession(): Promise<void> {
+    const { canvas, document } = this.drawingContext;
+    if (!canvas) return;
+    try {
+      await saveLastSession(canvas, document.title, document.dirty);
+    } catch {
+      // Drawing remains available if browser session storage is unavailable.
+    }
+  }
+
   /**
    * Lets the plus and the minus key make the selected box larger or smaller,
    * or else change the size of the selected tool, as in Windows 95 Paint.
@@ -620,9 +716,12 @@ export class App extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
 
+    applyStoredTheme(this);
+
     window.addEventListener('beforeunload', this.beforeUnloadListener);
     window.addEventListener('keydown', this.keyDownListener);
     window.addEventListener('resize', this.resizeListener);
+    window.addEventListener('pagehide', this.pageHideListener);
     connectApp(this);
   }
 
@@ -632,6 +731,7 @@ export class App extends LitElement {
     window.removeEventListener('beforeunload', this.beforeUnloadListener);
     window.removeEventListener('keydown', this.keyDownListener);
     window.removeEventListener('resize', this.resizeListener);
+    window.removeEventListener('pagehide', this.pageHideListener);
     disconnectApp(this);
   }
 }

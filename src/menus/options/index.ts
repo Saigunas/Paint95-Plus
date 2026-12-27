@@ -2,6 +2,7 @@ import { SaveColorsAction } from './save-colors';
 import { GetColorsAction } from './get-colors';
 import { DrawOpaque } from './draw-opaque';
 import { EditColorsAction } from './edit-colors';
+import { ThemesAction } from './themes';
 import type { MenuEntry } from '../../models/menu';
 
 export const optionsMenu: MenuEntry = {
@@ -14,6 +15,12 @@ export const optionsMenu: MenuEntry = {
       mnemonic: 'E',
       helpText: 'Creates a new color.',
       instance: new EditColorsAction(),
+    },
+    {
+      caption: 'Themes...',
+      mnemonic: 'T',
+      helpText: 'Creates and loads app color themes.',
+      instance: new ThemesAction(),
     },
     {
       caption: 'Get Colors...',

@@ -3,6 +3,7 @@ import type { Rgb } from './color-to-rgb';
 import type { Point } from '../models/point';
 import { isSameColor } from './black-and-white';
 import { chooseSecondaryColor } from './selection';
+import { storeColors } from './stored-colors';
 
 /**
  * The two groups of cells of Options > Edit Colors.
@@ -225,6 +226,7 @@ export function applyEditedColor(
   } else {
     chooseSecondaryColor(drawingContext, color);
   }
+  storeColors(drawingContext.colors);
 }
 
 /**

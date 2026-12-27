@@ -35,6 +35,8 @@ export class ToolBox extends LitElement {
   @property() drawingContext = DRAWING_CONTEXT;
   @property({ attribute: false }) tool?: ToolDefinition;
   @state() private toolTip?: { text: string; hotSpot: Point };
+  @state() private openOptionsFor?: ToolDefinition;
+  @state() private optionsPosition?: { left: number; top: number };
 
   private readonly toolTips = new ToolTipTimer<ToolDefinition>({
     show: (tool, hotSpot) => (this.toolTip = { text: tool.tooltip, hotSpot }),
@@ -49,15 +51,54 @@ export class ToolBox extends LitElement {
     this.addEventListener('pointerdown', () => this.toolTips.press(), {
       capture: true,
     });
+    this.addEventListener('contextmenu', (event) => this.onContextMenu(event));
   }
 
   static get styles(): CSSResultGroup {
     return css`
       :host {
+        position: relative;
+        display: flex;
+        flex-flow: row nowrap;
+        align-content: flex-start;
+        justify-content: flex-start;
+        align-items: flex-start;
+      }
+
+      .tools {
         display: flex;
         flex-flow: row wrap;
         align-content: flex-start;
-        justify-content: center;
+        justify-content: flex-start;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .tools-frame {
+        display: block;
+        box-sizing: border-box;
+        height: 66px;
+        min-width: 0;
+        margin-top: 3px;
+      }
+
+      :host(.persistent) .tools-frame {
+        flex: 0 0 calc(100% - 41px);
+      }
+
+      :host(.persistent) .tools-frame .tools {
+        width: 100%;
+      }
+
+      .tools.rows-2.classic {
+        display: grid;
+        grid-template-rows: repeat(2, 25px);
+        grid-auto-flow: column;
+        grid-auto-columns: 25px;
+      }
+
+      :host(.persistent) > .tools {
+        flex: 0 0 calc(100% - 41px);
       }
 
       paint-inset-container {
@@ -65,6 +106,26 @@ export class ToolBox extends LitElement {
         height: 66px;
         margin-top: 3px;
         display: block;
+      }
+
+      paint-inset-container.options-popup {
+        position: absolute;
+        z-index: 4;
+        margin: 0;
+        background-color: var(--button-face);
+      }
+
+      paint-inset-container.options-persistent {
+        flex: 0 0 41px;
+        background-color: var(--button-face);
+      }
+
+      paint-inset-container.tools-frame {
+        width: auto;
+        flex: 1 1 auto;
+        padding: 2px;
+        background-color: var(--button-face);
+        align-items: flex-start;
       }
 
       paint-inset-container * {
@@ -107,33 +168,77 @@ export class ToolBox extends LitElement {
 
   render(): TemplateResult {
     return html`
-      ${tools.map(
-        (tool) =>
-          html` <paint-tool
-            .tool=${tool}
-            role="button"
-            aria-label="${tool.tooltip}"
-            class="${this.drawingContext?.tool === tool
-              ? 'active'
-              : ''} ${tool.instance ? '' : 'unavailable'}"
-            @click="${() => this.selectTool(tool)}"
-          ></paint-tool>`,
-      )}
-      <paint-inset-container corners="none">
-        ${this.getToolHtml(this.drawingContext.tool)}
-      </paint-inset-container>
+      ${
+        this.drawingContext.view.toolFrame
+          ? html`<paint-inset-container class="tools-frame" corners="none">
+              <div
+                class="tools rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOrder}"
+              >
+                ${this.renderTools()}
+              </div>
+            </paint-inset-container>`
+          : html`<div
+              class="tools rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOrder}"
+            >
+              ${this.renderTools()}
+            </div>`
+      }
+      ${
+        this.drawingContext.view.toolOptions === 'persistent'
+          ? html`<paint-inset-container
+              class="options-persistent"
+              corners="none"
+            >
+              ${this.getToolHtml(this.drawingContext.tool)}
+            </paint-inset-container>`
+          : this.openOptionsFor && this.optionsPosition
+            ? html`<paint-inset-container
+                class="options-popup"
+                corners="none"
+                style="${`left: ${this.optionsPosition.left}px; top: ${this.optionsPosition.top}px`}"
+                @click="${() => this.closeOptions()}"
+              >
+                ${this.getToolHtml(this.openOptionsFor)}
+              </paint-inset-container>`
+            : ''
+      }
       <div class="tool-tip" aria-hidden="true" ?hidden="${!this.toolTip}">
         ${this.toolTip?.text}
       </div>
     `;
   }
 
+  private renderTools(): TemplateResult[] {
+    return tools.map(
+      (tool) =>
+        html` <paint-tool
+          .tool=${tool}
+          role="button"
+          aria-label="${tool.tooltip}"
+          class="${[
+            this.drawingContext?.tool === tool ? 'active' : '',
+            tool.instance ? '' : 'unavailable',
+          ].join(' ')}"
+          aria-haspopup="${this.hasToolOptions(tool) ? 'true' : 'false'}"
+          @click="${() => this.onToolClick(tool)}"
+        ></paint-tool>`,
+    );
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.toolTips.reset();
+    document.removeEventListener(
+      'pointerdown',
+      this.onOutsidePointerDown,
+      true,
+    );
   }
 
   protected updated(): void {
+    if (this.drawingContext.view.toolOptions === 'persistent') {
+      this.closeOptions();
+    }
     const tip = this.renderRoot.querySelector<HTMLElement>('.tool-tip');
     if (tip && this.toolTip) {
       this.placeToolTip(tip, this.toolTip.hotSpot);
@@ -190,6 +295,16 @@ export class ToolBox extends LitElement {
     }
   };
   private scrollTargets: EventTarget[] = [];
+
+  private readonly onOutsidePointerDown = (event: PointerEvent): void => {
+    const popup = this.renderRoot.querySelector('.options-popup');
+    if (
+      popup &&
+      (event.button === 2 || !event.composedPath().includes(popup))
+    ) {
+      this.closeOptions();
+    }
+  };
 
   /**
    * Returns whether a scroll of the given target moves the tool box: the
@@ -318,6 +433,65 @@ export class ToolBox extends LitElement {
     }
 
     updateContext(this);
+  }
+
+  private onToolClick(tool: ToolDefinition): void {
+    this.closeOptions();
+    this.selectTool(tool);
+  }
+
+  private onContextMenu(event: MouseEvent): void {
+    const button = event
+      .composedPath()
+      .find((target): target is Tool => target instanceof Tool);
+    if (!button?.tool) return;
+    event.preventDefault();
+    if (!this.hasToolOptions(button.tool)) return;
+
+    if (this.drawingContext.tool !== button.tool) {
+      this.selectTool(button.tool);
+    }
+    if (this.drawingContext.view.toolOptions === 'persistent') {
+      this.closeOptions();
+      return;
+    }
+    if (this.openOptionsFor === button.tool) {
+      this.closeOptions();
+      return;
+    }
+
+    const box = this.getBoundingClientRect();
+    const buttonBox = button.getBoundingClientRect();
+    this.optionsPosition = {
+      left: Math.max(
+        0,
+        Math.min(buttonBox.left - box.left, this.clientWidth - 41),
+      ),
+      top: buttonBox.bottom - box.top,
+    };
+    this.openOptionsFor = button.tool;
+    document.addEventListener('pointerdown', this.onOutsidePointerDown, true);
+  }
+
+  private closeOptions(): void {
+    if (!this.openOptionsFor) return;
+    this.openOptionsFor = undefined;
+    this.optionsPosition = undefined;
+    document.removeEventListener(
+      'pointerdown',
+      this.onOutsidePointerDown,
+      true,
+    );
+  }
+
+  private hasToolOptions(tool: ToolDefinition): boolean {
+    return (
+      tool === PICK_COLOR ||
+      [LINE, CURVE].includes(tool) ||
+      [RECTANGLE, ELLIPSE, POLYGON, ROUNDED_RECTANGLE].includes(tool) ||
+      [FREE_FORM_SELECT, SELECT, TEXT].includes(tool) ||
+      [ERASER, BRUSH, AIRBRUSH, MAGNIFIER].includes(tool)
+    );
   }
 
   getToolHtml(tool: ToolDefinition): TemplateResult | '' {

@@ -6,5 +6,6 @@ import './flip-and-rotate';
 import './floating-bar';
 import './stretch-skew';
 import './text-toolbar';
+import './themes';
 import './thumbnail';
 import './message-box';

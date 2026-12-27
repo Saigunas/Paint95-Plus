@@ -16,6 +16,7 @@ import type {
   MessageBox,
   MessageBoxResult,
 } from '../elements/dialogs/message-box';
+import type { Themes } from '../elements/dialogs/themes';
 import { notifyActivity } from './active-window';
 import { getOwnApp } from './own-app';
 
@@ -74,6 +75,11 @@ export function showDialog(
   selector: 'paint-dialog-message-box',
   propertyBag: Partial<MessageBox>,
 ): Promise<MessageBoxResult | undefined>;
+export function showDialog(
+  owner: Node | null,
+  selector: 'paint-dialog-themes',
+  propertyBag: Partial<Themes>,
+): Promise<void>;
 export function showDialog(
   owner: Node | null,
   selector: 'paint-dialog-flip-and-rotate',

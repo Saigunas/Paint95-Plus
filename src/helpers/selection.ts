@@ -1,4 +1,5 @@
 import type { DrawingContext } from '../models/drawing-context';
+import { storeColors } from './stored-colors';
 import type { Box, Selection } from '../models/selection';
 import { clearContext } from './clear-context';
 import { colorToRgb } from './color-to-rgb';
@@ -147,6 +148,7 @@ export function chooseSecondaryColor(
   color: string,
 ): void {
   drawingContext.colors.secondary = color;
+  storeColors(drawingContext.colors);
   if (drawingContext.selection) {
     drawingContext.selection.leftOutWhite = undefined;
   }

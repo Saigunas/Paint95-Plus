@@ -7,6 +7,7 @@ import { renderPattern } from '../helpers/pattern-graphic';
 import { chooseSecondaryColor } from '../helpers/selection';
 import { showEditColors } from '../helpers/show-edit-colors';
 import { updateContext } from '../helpers/update-context';
+import { storeColors } from '../helpers/stored-colors';
 
 /**
  * The size of a well's black frame in black and white, in pixels. Its upper
@@ -85,6 +86,7 @@ export class ColorPicker extends LitElement {
     } else {
       this.drawingContext.selectedPaletteIndex = this.index;
       this.drawingContext.colors.primary = this.color;
+      storeColors(this.drawingContext.colors);
     }
     updateContext(this);
   }

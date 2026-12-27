@@ -1,6 +1,8 @@
 import { getStoredThumbnail } from '../helpers/stored-thumbnail';
 import { getStoredThumbnailShown } from '../helpers/show-thumbnail';
 import { getStoredBars } from '../helpers/stored-bars';
+import { getStoredToolView } from '../helpers/stored-tool-view';
+import { getStoredColors } from '../helpers/stored-colors';
 import type { DrawingContext } from '../models/drawing-context';
 import { PENCIL } from '../tools/all';
 import {
@@ -20,7 +22,7 @@ import { DEFAULT_MAGNIFIER_SIZE } from './magnifier-sizes';
 export function createDrawingContext(): DrawingContext {
   return {
     lineWidth: 1,
-    colors: { ...DEFAULT_COLORS },
+    colors: getStoredColors(DEFAULT_COLORS),
     blackAndWhite: false,
     palette: [...DEFAULT_PALETTE],
     customColors: [...DEFAULT_CUSTOM_COLORS],
@@ -54,6 +56,7 @@ export function createDrawingContext(): DrawingContext {
       thumbnail: getStoredThumbnailShown(),
       ...getStoredThumbnail(),
       ...getStoredBars(),
+      ...getStoredToolView(),
     },
     document: createDocument(),
     text: {

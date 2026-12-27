@@ -8,6 +8,12 @@ import { ToolBoxAction } from './tool-box';
 import { ColorBoxAction } from './color-box';
 import { ShowGridAction } from './show-grid';
 import { ShowThumbnailAction } from './show-thumbnail';
+import {
+  ToolFrameAction,
+  ToolOptionsAction,
+  ToolOrderAction,
+  ToolRowsAction,
+} from './tool-view';
 import type { MenuEntry } from '../../models/menu';
 
 // The menu of a box for a text shows this entry as well.
@@ -42,6 +48,69 @@ export const viewMenu: MenuEntry = {
       mnemonic: 'S',
       helpText: 'Shows or hides the status bar.',
       instance: new StatusBarAction(),
+    },
+    {
+      caption: 'Tool Rows',
+      mnemonic: 'R',
+      helpText: 'Shows the tools in one or two rows.',
+      entries: [
+        {
+          caption: 'One Row',
+          mnemonic: 'O',
+          helpText: 'Shows the tools in one row.',
+          instance: new ToolRowsAction(1),
+        },
+        {
+          caption: 'Two Rows',
+          mnemonic: 'T',
+          helpText: 'Shows the tools in two rows.',
+          instance: new ToolRowsAction(2),
+        },
+      ],
+    },
+    {
+      caption: 'Tool Options',
+      mnemonic: 'p',
+      helpText: 'Chooses how tool options are shown.',
+      entries: [
+        {
+          caption: 'Dropdown',
+          mnemonic: 'D',
+          helpText: 'Opens tool options beside the tool.',
+          instance: new ToolOptionsAction('popup'),
+        },
+        {
+          caption: 'Persistent',
+          mnemonic: 'e',
+          helpText: 'Keeps the tool options box visible.',
+          instance: new ToolOptionsAction('persistent'),
+        },
+      ],
+    },
+    {
+      caption: 'Tool Order',
+      mnemonic: 'd',
+      helpText: 'Chooses how tools are ordered in two rows.',
+      entries: [
+        {
+          caption: 'Classic Paint',
+          mnemonic: 'C',
+          helpText: 'Places related tools above and below each other.',
+          instance: new ToolOrderAction('classic'),
+        },
+        {
+          caption: 'Sequential',
+          mnemonic: 'S',
+          helpText: 'Places tools from left to right, then top to bottom.',
+          instance: new ToolOrderAction('sequential'),
+        },
+      ],
+    },
+    {
+      caption: 'Tool Frame',
+      mnemonic: 'F',
+      helpText: 'Shows or hides the recessed frame around the tools.',
+      instance: new ToolFrameAction(),
     },
     {
       separator: true,

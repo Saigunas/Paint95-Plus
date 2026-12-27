@@ -6,6 +6,7 @@ import { handleUnsavedChanges } from '../../helpers/handle-unsaved-changes';
 import { resetView } from '../../helpers/magnifier';
 import { resizePicture } from '../../helpers/resize-picture';
 import { getNewPictureSize } from '../../helpers/stored-canvas-size';
+import { getStoredColors } from '../../helpers/stored-colors';
 import { replaceDocument } from '../../helpers/update-document-context';
 import type { DrawingContext } from '../../models/drawing-context';
 import type { MenuAction } from '../../models/menu-action';
@@ -47,7 +48,7 @@ export class NewAction implements MenuAction {
       resizePicture(current, width, height);
       current.history?.clear();
       new ClearImageAction().execute(current);
-      current.colors = { ...DEFAULT_COLORS };
+      current.colors = getStoredColors(DEFAULT_COLORS);
       replaceDocument(undefined, UNTITLED, current);
     } catch {
       // Silently catch any errors
