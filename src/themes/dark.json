@@ -9,6 +9,7 @@
     "--button-dark": "#202020",
     "--button-darker": "#000000",
     "--button-text": "#FFFFFF",
+    "--scrollbar-face": "#404040",
     "--disabled-text": "#404040",
     "--highlight": "#000080",
     "--highlight-text": "#FFFFFF"

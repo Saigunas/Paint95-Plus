@@ -17,7 +17,7 @@ export class Tool extends LitElement {
         border: 1px solid var(--button-darker);
         border-top: 1px solid var(--button-light);
         border-left: 1px solid var(--button-light);
-        background-color: var(--button-face);
+        background-color: var(--app-surface-color, var(--button-face));
         image-rendering: pixelated;
       }
 

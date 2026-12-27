@@ -140,7 +140,7 @@ export class ScrollBar extends LitElement {
     return css`
       :host {
         display: flex;
-        background-color: var(--button-face);
+        background-color: var(--scrollbar-face, var(--button-face));
         color: var(--button-text);
         touch-action: none;
       }
@@ -172,7 +172,7 @@ export class ScrollBar extends LitElement {
       div.button,
       div.thumb {
         box-sizing: border-box;
-        background-color: var(--button-face);
+        background-color: var(--scrollbar-face, var(--button-face));
         box-shadow:
           inset -1px -1px var(--button-darker),
           inset 1px 1px var(--button-face-light),
@@ -240,9 +240,9 @@ export class ScrollBar extends LitElement {
         min-width: 0;
         min-height: 0;
         background-image: conic-gradient(
-          var(--button-face) 25%,
+          var(--scrollbar-face, var(--button-face)) 25%,
           var(--button-light) 0 50%,
-          var(--button-face) 0 75%,
+          var(--scrollbar-face, var(--button-face)) 0 75%,
           var(--button-light) 0
         );
         background-size: 2px 2px;

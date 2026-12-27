@@ -24,6 +24,7 @@ export const THEME_ITEMS = [
     defaultColor: '#000000',
   },
   { property: '--button-text', label: 'Text', defaultColor: '#000000' },
+  { property: '--scrollbar-face', label: 'Scroll bars', defaultColor: '#C0C0C0' },
   {
     property: '--disabled-text',
     label: 'Disabled text',
@@ -142,6 +143,9 @@ export function getThemeColors(theme?: Theme): Record<ThemeProperty, string> {
     for (const { property } of THEME_ITEMS) {
       const color = theme.colors[property];
       if (color) colors[property] = color;
+    }
+    if (!theme.colors['--scrollbar-face']) {
+      colors['--scrollbar-face'] = colors['--button-face'];
     }
   }
   return colors;

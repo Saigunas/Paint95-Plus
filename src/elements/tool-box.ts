@@ -138,14 +138,14 @@ export class ToolBox extends LitElement {
 
       paint-inset-container.options-persistent {
         flex: 0 0 41px;
-        background-color: var(--button-face);
+        background-color: var(--app-surface-color, var(--button-face));
       }
 
       paint-inset-container.tools-frame {
         width: auto;
         flex: 1 1 auto;
         padding: 2px;
-        background-color: var(--button-face);
+        background-color: var(--app-surface-color, var(--button-face));
         align-items: flex-start;
       }
 

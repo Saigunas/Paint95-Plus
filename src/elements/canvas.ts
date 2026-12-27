@@ -396,7 +396,7 @@ export class Canvas extends LitElement {
       div.scroll-bar-corner {
         grid-row: 2;
         grid-column: 2;
-        background-color: var(--button-face);
+        background-color: var(--scrollbar-face, var(--button-face));
       }
 
       div.document {
