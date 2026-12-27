@@ -4903,7 +4903,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
-            .layout="sidebar"
+            layout="sidebar"
             style="${C({"margin-top":`${Pp(this,`toolBox`)-2}px`})}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
