@@ -4749,7 +4749,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
 
       div.layout.sidebar div.work-area > paint-tool-bar > paint-tool-box {
         box-sizing: border-box;
-        flex: 0 0 50px;
+        flex: none;
         width: 50px;
         min-width: 50px;
       }
@@ -4903,7 +4903,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
-            .layout="sidebar"
+            layout="sidebar"
             style="${C({"margin-top":`${Pp(this,`toolBox`)-2}px`})}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
@@ -6296,6 +6296,17 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
         align-items: flex-start;
       }
 
+      :host([layout='sidebar']) {
+        flex-direction: column;
+      }
+
+      :host([layout='sidebar']) paint-inset-container.options-persistent {
+        box-sizing: border-box;
+        flex: none;
+        width: 50px;
+        height: 66px;
+      }
+
       .tools {
         display: flex;
         flex-flow: row wrap;
@@ -6403,7 +6414,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
         text-align: left;
         pointer-events: none;
       }
-    `}render(){let e=this.layout===`sidebar`?2:this.drawingContext.view.toolRows,t=this.layout===`sidebar`?`classic`:this.drawingContext.view.toolOrder,n=this.layout!==`sidebar`&&this.drawingContext.view.toolFrame,r=this.layout===`sidebar`?`popup`:this.drawingContext.view.toolOptions;return m`
+    `}render(){let e=this.layout===`sidebar`?2:this.drawingContext.view.toolRows,t=this.layout===`sidebar`?`classic`:this.drawingContext.view.toolOrder,n=this.layout!==`sidebar`&&this.drawingContext.view.toolFrame,r=this.layout===`sidebar`?`persistent`:this.drawingContext.view.toolOptions;return m`
       ${n?m`<paint-inset-container class="tools-frame" corners="none">
               <div
                 class="tools rows-${e} ${t}"
@@ -6439,7 +6450,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
           class="${[this.drawingContext?.tool===e?`active`:``,e.instance?``:`unavailable`].join(` `)}"
           aria-haspopup="${this.hasToolOptions(e)?`true`:`false`}"
           @click="${()=>this.onToolClick(e)}"
-        ></paint-tool>`)}disconnectedCallback(){super.disconnectedCallback(),this.toolTips.reset(),document.removeEventListener(`pointerdown`,this.onOutsidePointerDown,!0)}updated(){this.layout!==`sidebar`&&this.drawingContext.view.toolOptions===`persistent`&&this.closeOptions();let e=this.renderRoot.querySelector(`.tool-tip`);e&&this.toolTip&&this.placeToolTip(e,this.toolTip.hotSpot)}placeToolTip(e,t){let n=(t,n)=>{e.style.left=`${t}px`,e.style.top=`${n}px`};n(0,0);let r=e.getBoundingClientRect();n(100,100);let i=e.getBoundingClientRect(),a=(i.left-r.left)/100||1,o=(i.top-r.top)/100||1,s=db(t,r,this.getToolTipBounds());n((s.x-r.left)/a,(s.y-r.top)/o)}onPointerMove(e){if(!lb(e.pointerType)||e.buttons!==0)return;let t=e.composedPath().find(e=>e instanceof ab);this.toolTips.move(t?.tool,{x:Math.floor(e.clientX),y:Math.floor(e.clientY)})}isMovedBy(e){if(e instanceof Document)return!0;let t=[this,...this.getShadowRoots().map(e=>e.host)];return e instanceof Element&&t.some(t=>e.contains(t))}hearPage(e){let t=this.ownerDocument.defaultView,n=this.scrollTargets.length>0;if(!t||e===n)return;let r={capture:!0};e&&(this.scrollTargets=[t,...this.getShadowRoots()]);let i=e?`addEventListener`:`removeEventListener`;t[i](`keydown`,this.onKeyDown,r),t[i](`resize`,this.onResize,r);for(let e of this.scrollTargets)e[i](`scroll`,this.onScroll,r);e||(this.scrollTargets=[])}getToolTipBounds(){let e=this.ownerDocument.documentElement,t={left:0,top:0,right:e.clientWidth,bottom:e.clientHeight},n=this.getApp();if(n){let e=n.getBoundingClientRect();t.left=Math.max(t.left,e.left),t.top=Math.max(t.top,e.top),t.right=Math.min(t.right,e.right),t.bottom=Math.min(t.bottom,e.bottom)}return t}getApp(){return this.getShadowRoots().find(e=>e.host.localName===`paint-app`)?.host}getShadowRoots(){let e=[],t=this.getRootNode();for(;t instanceof ShadowRoot;)e.push(t),t=t.host.getRootNode();return e}selectTool(e){(e!==Ju||this.drawingContext.magnifierSize===1)&&(this.drawingContext.text.active=!1,Gl(this.drawingContext),nd(this.drawingContext.tool)&&(this.drawingContext.previousEditingTool=this.drawingContext.tool),this.drawingContext.tool===e&&[Uu,Wu].includes(e)?this.drawingContext.tool=this.drawingContext.previousEditingTool:this.drawingContext.tool=e,D(this))}onToolClick(e){this.closeOptions(),this.selectTool(e)}onContextMenu(e){let t=e.composedPath().find(e=>e instanceof ab);if(!t?.tool||(e.preventDefault(),!this.hasToolOptions(t.tool)))return;if(this.drawingContext.tool!==t.tool&&this.selectTool(t.tool),this.layout!==`sidebar`&&this.drawingContext.view.toolOptions===`persistent`||this.openOptionsFor===t.tool){this.closeOptions();return}let n=this.getBoundingClientRect(),r=t.getBoundingClientRect();this.optionsPosition={left:Math.max(0,Math.min(r.left-n.left,this.clientWidth-41)),top:r.bottom-n.top},this.openOptionsFor=t.tool,document.addEventListener(`pointerdown`,this.onOutsidePointerDown,!0)}closeOptions(){this.openOptionsFor&&(this.openOptionsFor=void 0,this.optionsPosition=void 0,document.removeEventListener(`pointerdown`,this.onOutsidePointerDown,!0))}hasToolOptions(e){return e===Uu||[Yu,Xu].includes(e)||[Zu,$u,Qu,ed].includes(e)||[zu,Bu,Ju].includes(e)||[Vu,Ku,qu,Wu].includes(e)}getToolHtml(e){return Uu===e?m` <paint-tool-color-preview
+        ></paint-tool>`)}disconnectedCallback(){super.disconnectedCallback(),this.toolTips.reset(),document.removeEventListener(`pointerdown`,this.onOutsidePointerDown,!0)}updated(){(this.layout===`sidebar`||this.drawingContext.view.toolOptions===`persistent`)&&this.closeOptions();let e=this.renderRoot.querySelector(`.tool-tip`);e&&this.toolTip&&this.placeToolTip(e,this.toolTip.hotSpot)}placeToolTip(e,t){let n=(t,n)=>{e.style.left=`${t}px`,e.style.top=`${n}px`};n(0,0);let r=e.getBoundingClientRect();n(100,100);let i=e.getBoundingClientRect(),a=(i.left-r.left)/100||1,o=(i.top-r.top)/100||1,s=db(t,r,this.getToolTipBounds());n((s.x-r.left)/a,(s.y-r.top)/o)}onPointerMove(e){if(!lb(e.pointerType)||e.buttons!==0)return;let t=e.composedPath().find(e=>e instanceof ab);this.toolTips.move(t?.tool,{x:Math.floor(e.clientX),y:Math.floor(e.clientY)})}isMovedBy(e){if(e instanceof Document)return!0;let t=[this,...this.getShadowRoots().map(e=>e.host)];return e instanceof Element&&t.some(t=>e.contains(t))}hearPage(e){let t=this.ownerDocument.defaultView,n=this.scrollTargets.length>0;if(!t||e===n)return;let r={capture:!0};e&&(this.scrollTargets=[t,...this.getShadowRoots()]);let i=e?`addEventListener`:`removeEventListener`;t[i](`keydown`,this.onKeyDown,r),t[i](`resize`,this.onResize,r);for(let e of this.scrollTargets)e[i](`scroll`,this.onScroll,r);e||(this.scrollTargets=[])}getToolTipBounds(){let e=this.ownerDocument.documentElement,t={left:0,top:0,right:e.clientWidth,bottom:e.clientHeight},n=this.getApp();if(n){let e=n.getBoundingClientRect();t.left=Math.max(t.left,e.left),t.top=Math.max(t.top,e.top),t.right=Math.min(t.right,e.right),t.bottom=Math.min(t.bottom,e.bottom)}return t}getApp(){return this.getShadowRoots().find(e=>e.host.localName===`paint-app`)?.host}getShadowRoots(){let e=[],t=this.getRootNode();for(;t instanceof ShadowRoot;)e.push(t),t=t.host.getRootNode();return e}selectTool(e){(e!==Ju||this.drawingContext.magnifierSize===1)&&(this.drawingContext.text.active=!1,Gl(this.drawingContext),nd(this.drawingContext.tool)&&(this.drawingContext.previousEditingTool=this.drawingContext.tool),this.drawingContext.tool===e&&[Uu,Wu].includes(e)?this.drawingContext.tool=this.drawingContext.previousEditingTool:this.drawingContext.tool=e,D(this))}onToolClick(e){this.closeOptions(),this.selectTool(e)}onContextMenu(e){let t=e.composedPath().find(e=>e instanceof ab);if(!t?.tool||(e.preventDefault(),!this.hasToolOptions(t.tool)))return;if(this.drawingContext.tool!==t.tool&&this.selectTool(t.tool),this.layout===`sidebar`||this.drawingContext.view.toolOptions===`persistent`||this.openOptionsFor===t.tool){this.closeOptions();return}let n=this.getBoundingClientRect(),r=t.getBoundingClientRect();this.optionsPosition={left:Math.max(0,Math.min(r.left-n.left,this.clientWidth-41)),top:r.bottom-n.top},this.openOptionsFor=t.tool,document.addEventListener(`pointerdown`,this.onOutsidePointerDown,!0)}closeOptions(){this.openOptionsFor&&(this.openOptionsFor=void 0,this.optionsPosition=void 0,document.removeEventListener(`pointerdown`,this.onOutsidePointerDown,!0))}hasToolOptions(e){return e===Uu||[Yu,Xu].includes(e)||[Zu,$u,Qu,ed].includes(e)||[zu,Bu,Ju].includes(e)||[Vu,Ku,qu,Wu].includes(e)}getToolHtml(e){return Uu===e?m` <paint-tool-color-preview
         .drawingContext="${this.drawingContext}"
       ></paint-tool-color-preview>`:[Yu,Xu].includes(e)?m` <paint-tool-line-width
         .drawingContext="${this.drawingContext}"
