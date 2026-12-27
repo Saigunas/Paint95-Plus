@@ -14,14 +14,17 @@ internal static class Program
     private static void Main()
     {
         var executableFolder = AppContext.BaseDirectory;
-        var repo = File.Exists(Path.Combine(executableFolder, "package.json"))
-            ? executableFolder
-            : Path.GetFullPath(Path.Combine(executableFolder, "..", "paint"));
-        if (!File.Exists(Path.Combine(repo, "package.json")))
+        var repo = new[]
+        {
+            Path.GetFullPath(Path.Combine(executableFolder, "..")),
+            Path.GetFullPath(Path.Combine(executableFolder, "..", "paint")),
+            executableFolder,
+        }.FirstOrDefault(candidate => File.Exists(Path.Combine(candidate, "package.json")));
+        if (repo is null)
         {
             MessageBox.Show(
-                $"Paint95 could not find the app folder:\n{repo}",
-                "Paint95",
+                $"Paint95+ could not find the app folder:\n{repo}",
+                "Paint95+",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             return;
@@ -32,8 +35,8 @@ internal static class Program
         if (!IsAppReady() && server is null)
         {
             MessageBox.Show(
-                "Paint95 could not start the local app. Make sure Node.js is installed and the project dependencies are available.",
-                "Paint95",
+                "Paint95+ could not start the local app. Make sure Node.js is installed and the project dependencies are available.",
+                "Paint95+",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             return;
@@ -43,8 +46,8 @@ internal static class Program
         if (browser is null)
         {
             MessageBox.Show(
-                "Paint95 needs Microsoft Edge or Google Chrome to open in its own window.",
-                "Paint95",
+                "Paint95+ needs Microsoft Edge or Google Chrome to open in its own window.",
+                "Paint95+",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             server?.WaitForExit();
@@ -70,8 +73,8 @@ internal static class Program
         catch (Exception error)
         {
             MessageBox.Show(
-                $"Paint95 is running, but its app window could not be opened.\n{error.Message}",
-                "Paint95",
+                $"Paint95+ is running, but its app window could not be opened.\n{error.Message}",
+                "Paint95+",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }
@@ -205,7 +208,7 @@ internal static class Program
             var className = new System.Text.StringBuilder(256);
             GetClassName(handle, className, className.Capacity);
             if (className.ToString().StartsWith("Chrome_WidgetWin", StringComparison.Ordinal) &&
-                title.ToString().Contains(" - Paint", StringComparison.OrdinalIgnoreCase))
+                title.ToString().Contains(" - Paint95+", StringComparison.OrdinalIgnoreCase))
             {
                 windows.Add((handle, title.ToString()));
             }

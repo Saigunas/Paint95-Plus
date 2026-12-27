@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>Paint95</AssemblyName>
+    <AssemblyName>Paint95+</AssemblyName>
     <ApplicationIcon>Paint95.ico</ApplicationIcon>
   </PropertyGroup>
 </Project>
