@@ -298,6 +298,13 @@ export class App extends LitElement {
         min-width: 57px;
       }
 
+      div.layout.sidebar div.work-area > paint-tool-bar > paint-tool-box {
+        box-sizing: border-box;
+        flex: 0 0 50px;
+        width: 50px;
+        min-width: 50px;
+      }
+
       div.layout.sidebar div.work-area > paint-canvas {
         flex: 1 1 0;
         min-width: 0;
@@ -604,6 +611,7 @@ export class App extends LitElement {
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
+            .layout="sidebar"
             style="${inlineStyle({
               'margin-top': `${getShownBarOffset(this, 'toolBox') - 2}px`,
             })}"
@@ -650,6 +658,7 @@ export class App extends LitElement {
       ? html`<paint-dialog-floating-bar
           .bar="${bar}"
           .drawingContext="${this.drawingContext}"
+          .layout="${view.toolLayout}"
         ></paint-dialog-floating-bar>`
       : '';
   }

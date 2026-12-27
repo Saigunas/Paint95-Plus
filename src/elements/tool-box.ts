@@ -33,6 +33,7 @@ import { Tool } from './tool';
 @customElement('paint-tool-box')
 export class ToolBox extends LitElement {
   @property() drawingContext = DRAWING_CONTEXT;
+  @property() layout: 'sidebar' | 'vertical' = 'vertical';
   @property({ attribute: false }) tool?: ToolDefinition;
   @state() private toolTip?: { text: string; hotSpot: Point };
   @state() private openOptionsFor?: ToolDefinition;
@@ -95,6 +96,17 @@ export class ToolBox extends LitElement {
         grid-template-rows: repeat(2, 25px);
         grid-auto-flow: column;
         grid-auto-columns: 25px;
+      }
+
+      .tools.sidebar {
+        display: grid;
+        grid-template-columns: repeat(2, 25px);
+        grid-template-rows: none;
+        grid-auto-flow: row;
+        grid-auto-columns: 25px;
+        grid-auto-rows: 25px;
+        flex: none;
+        width: 50px;
       }
 
       :host(.persistent) > .tools {
@@ -167,24 +179,34 @@ export class ToolBox extends LitElement {
   }
 
   render(): TemplateResult {
+    const toolRows = this.layout === 'sidebar'
+      ? 2
+      : this.drawingContext.view.toolRows;
+    const toolOrder = this.layout === 'sidebar'
+      ? 'classic'
+      : this.drawingContext.view.toolOrder;
+    const toolFrame =
+      this.layout !== 'sidebar' && this.drawingContext.view.toolFrame;
+    const toolOptions =
+      this.layout === 'sidebar' ? 'popup' : this.drawingContext.view.toolOptions;
     return html`
       ${
-        this.drawingContext.view.toolFrame
+        toolFrame
           ? html`<paint-inset-container class="tools-frame" corners="none">
               <div
-                class="tools rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOrder}"
+                class="tools rows-${toolRows} ${toolOrder}"
               >
                 ${this.renderTools()}
               </div>
             </paint-inset-container>`
           : html`<div
-              class="tools rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOrder}"
+              class="tools ${this.layout === 'sidebar' ? 'sidebar' : `rows-${toolRows} ${toolOrder}`}"
             >
               ${this.renderTools()}
             </div>`
       }
       ${
-        this.drawingContext.view.toolOptions === 'persistent'
+        toolOptions === 'persistent'
           ? html`<paint-inset-container
               class="options-persistent"
               corners="none"
@@ -236,7 +258,7 @@ export class ToolBox extends LitElement {
   }
 
   protected updated(): void {
-    if (this.drawingContext.view.toolOptions === 'persistent') {
+    if (this.layout !== 'sidebar' && this.drawingContext.view.toolOptions === 'persistent') {
       this.closeOptions();
     }
     const tip = this.renderRoot.querySelector<HTMLElement>('.tool-tip');
@@ -451,7 +473,7 @@ export class ToolBox extends LitElement {
     if (this.drawingContext.tool !== button.tool) {
       this.selectTool(button.tool);
     }
-    if (this.drawingContext.view.toolOptions === 'persistent') {
+    if (this.layout !== 'sidebar' && this.drawingContext.view.toolOptions === 'persistent') {
       this.closeOptions();
       return;
     }

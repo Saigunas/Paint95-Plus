@@ -49,6 +49,7 @@ import type { WindowMover } from '../window/window';
 export class FloatingBarDialog extends LitElement {
   @property({ type: Object }) drawingContext = DRAWING_CONTEXT;
   @property() bar: Bar = 'toolBox';
+  @property() layout: 'sidebar' | 'vertical' = 'vertical';
 
   static get styles(): CSSResultGroup {
     return css`
@@ -213,6 +214,7 @@ export class FloatingBarDialog extends LitElement {
             this.bar === 'toolBox'
               ? html`<paint-tool-box
                   .drawingContext="${this.drawingContext}"
+                  .layout="${this.layout}"
                 ></paint-tool-box>`
               : html`<paint-color-box
                   .drawingContext="${this.drawingContext}"
