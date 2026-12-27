@@ -4896,7 +4896,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
             class="rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOptions} ${this.drawingContext.view.toolFrame?`framed`:``}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
-        </paint-tool-bar>`:``}renderDockedToolBox(e){return this.drawingContext.view.toolLayout===`sidebar`&&this.isDockedAt(`toolBox`,e)?m`<paint-tool-bar
+        </paint-tool-bar>`:``}renderDockedToolBox(e){return this.drawingContext.view.toolLayout===`sidebar`&&e===`left`?m`<paint-tool-bar
           class="${e}"
           @pointerdown="${e=>zp(this,`toolBox`,e)}"
         >
@@ -4915,7 +4915,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
       @pointerdown="${e=>zp(this,`colorBox`,e)}"
     >
       ${e===`top`?[n,t]:[t,n]}
-    </paint-tool-bar>`}renderFloatingBar(e){let{view:t}=this.drawingContext;return t[e]&&!t[Qr(e)].docked?m`<paint-dialog-floating-bar
+    </paint-tool-bar>`}renderFloatingBar(e){let{view:t}=this.drawingContext;return t[e]&&(e!==`toolBox`||t.toolLayout!==`sidebar`)&&!t[Qr(e)].docked?m`<paint-dialog-floating-bar
           .bar="${e}"
           .drawingContext="${this.drawingContext}"
           .layout="${t.toolLayout}"
