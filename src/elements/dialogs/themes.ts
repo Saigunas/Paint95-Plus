@@ -87,21 +87,28 @@ export class Themes extends LitElement {
       }
 
       .colors {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) max-content;
-        align-items: center;
-        row-gap: 3px;
+        min-width: 0;
         margin: 0;
         padding: 7px 8px;
       }
 
-      .colors label {
+      .color-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 3px;
+      }
+
+      .color-row > label {
         min-height: 23px;
         display: flex;
         align-items: center;
       }
 
       input[type='color'] {
+        box-sizing: border-box;
+        justify-self: end;
         width: 42px;
         height: 24px;
         padding: 1px;
@@ -229,6 +236,7 @@ export class Themes extends LitElement {
           <fieldset class="colors">
             <legend>App colors</legend>
             ${THEME_ITEMS.map(({ property, label }) => html`
+              <div class="color-row">
               <label for="${this.inputId(property)}">${label}</label>
               ${property === '--canvas'
                 ? html`<div class="app-background-controls">
@@ -252,6 +260,7 @@ export class Themes extends LitElement {
                     ?disabled="${this.isPresetSelected}"
                     @input="${(event: Event) => this.changeColor(property, (event.currentTarget as HTMLInputElement).value)}"
                   />`}
+              </div>
             `)}
           </fieldset>
           <div class="message" role="status">${this.message}</div>
