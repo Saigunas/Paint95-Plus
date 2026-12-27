@@ -8,4 +8,7 @@
     <AssemblyName>Paint95+</AssemblyName>
     <ApplicationIcon>Paint95.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="app-dist.zip" LogicalName="Paint95Plus.app.zip" />
+  </ItemGroup>
 </Project>

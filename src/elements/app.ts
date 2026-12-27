@@ -239,6 +239,22 @@ export class App extends LitElement {
         grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
       }
 
+      div.layout.sidebar {
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      }
+
+      div.layout.sidebar > paint-tool-bar.tool-box {
+        display: none;
+      }
+
+      div.layout.sidebar > paint-status-bar {
+        grid-row: 5;
+      }
+
+      div.layout.sidebar div.work-area ~ paint-tool-bar {
+        grid-row: 4;
+      }
+
       div.layout > paint-menu-bar {
         grid-row: 1;
       }
@@ -263,6 +279,17 @@ export class App extends LitElement {
         grid-row: 4;
         overflow: hidden;
         display: flex;
+      }
+
+      div.layout.sidebar div.work-area {
+        grid-row: 3;
+        display: grid;
+        grid-template-columns: 57px minmax(0, 1fr);
+      }
+
+      div.layout.sidebar div.work-area > paint-tool-bar.left {
+        width: 57px;
+        min-width: 57px;
       }
 
       div.work-area > paint-canvas {
@@ -480,13 +507,18 @@ export class App extends LitElement {
     this.dispatchTitleChangeEvent();
 
     return html`
-      <div class="layout">
+      <div class="layout ${this.drawingContext.view.toolLayout}">
         <paint-menu-bar
           .entries="${menus}"
           .drawingContext="${this.drawingContext}"
         ></paint-menu-bar>
         ${this.renderDockedColorBox('top')} ${this.renderToolBox()}
         <div class="work-area">
+          ${
+            this.drawingContext.view.toolLayout === 'sidebar'
+              ? this.renderSidebarToolBox()
+              : ''
+          }
           <paint-canvas
             .drawingContext="${this.drawingContext}"
             .menuBarActive="${this.isMenuBarActive}"
@@ -539,12 +571,25 @@ export class App extends LitElement {
 
   /** Shows the tool box in a wrapping row above the picture's area. */
   private renderToolBox(): TemplateResult | '' {
-    return this.drawingContext.view.toolBox
+    return this.drawingContext.view.toolLayout === 'vertical' &&
+      this.drawingContext.view.toolBox
       ? html` <paint-tool-bar class="tool-box">
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
             class="rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOptions} ${this.drawingContext.view.toolFrame ? 'framed' : ''}"
+          ></paint-tool-box>
+          <paint-ruler></paint-ruler>
+        </paint-tool-bar>`
+      : '';
+  }
+
+  private renderSidebarToolBox(): TemplateResult | '' {
+    return this.drawingContext.view.toolBox
+      ? html`<paint-tool-bar class="left">
+          <paint-ruler></paint-ruler>
+          <paint-tool-box
+            .drawingContext="${this.drawingContext}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
         </paint-tool-bar>`

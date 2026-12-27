@@ -50,6 +50,23 @@ export interface ThemeSettings {
   themes: Theme[];
 }
 
+export const BUILTIN_DARK_THEME: Theme = {
+  id: 'dark',
+  name: 'Dark',
+  colors: {
+    '--canvas': '#202124',
+    '--button-face': '#2B2D31',
+    '--button-face-light': '#393C42',
+    '--button-light': '#52565E',
+    '--button-dark': '#16181B',
+    '--button-darker': '#08090A',
+    '--button-text': '#F1F3F4',
+    '--disabled-text': '#82868C',
+    '--highlight': '#315B9A',
+    '--highlight-text': '#FFFFFF',
+  },
+};
+
 const DEFAULT_SETTINGS: ThemeSettings = {
   activeId: DEFAULT_THEME_ID,
   themes: [],
@@ -61,12 +78,15 @@ export function getThemeSettings(
   try {
     const stored: unknown = JSON.parse(storage?.getItem(THEMES_KEY) ?? '');
     if (typeof stored !== 'object' || stored === null) {
-      return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, themes: [BUILTIN_DARK_THEME] };
     }
     const record = stored as Record<string, unknown>;
     const themes = Array.isArray(record.themes)
       ? record.themes.map(readTheme).filter((theme): theme is Theme => !!theme)
       : [];
+    if (!themes.some(({ id }) => id === BUILTIN_DARK_THEME.id)) {
+      themes.unshift(BUILTIN_DARK_THEME);
+    }
     const activeId =
       typeof record.activeId === 'string' &&
       (record.activeId === DEFAULT_THEME_ID ||
@@ -75,7 +95,7 @@ export function getThemeSettings(
         : DEFAULT_THEME_ID;
     return { activeId, themes };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, themes: [BUILTIN_DARK_THEME] };
   }
 }
 

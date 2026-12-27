@@ -10,6 +10,7 @@ import { ShowGridAction } from './show-grid';
 import { ShowThumbnailAction } from './show-thumbnail';
 import {
   ToolFrameAction,
+  ToolLayoutAction,
   ToolOptionsAction,
   ToolOrderAction,
   ToolRowsAction,
@@ -35,6 +36,25 @@ export const viewMenu: MenuEntry = {
       mnemonic: 'T',
       helpText: 'Shows or hides the tool box.',
       instance: new ToolBoxAction(),
+    },
+    {
+      caption: 'Tool Layout',
+      mnemonic: 'y',
+      helpText: 'Places the tool box beside the canvas or above it.',
+      entries: [
+        {
+          caption: 'Side Toolbar',
+          mnemonic: 'S',
+          helpText: 'Shows the tools beside the canvas.',
+          instance: new ToolLayoutAction('sidebar'),
+        },
+        {
+          caption: 'Vertical Toolbar',
+          mnemonic: 'V',
+          helpText: 'Shows the tools above the canvas.',
+          instance: new ToolLayoutAction('vertical'),
+        },
+      ],
     },
     {
       caption: 'Color Box',

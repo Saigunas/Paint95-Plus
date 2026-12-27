@@ -12,6 +12,7 @@ import { DialogKeys } from '../../helpers/dialog-key-controller';
 import { getDialogTitleMenu } from '../../helpers/open-title-menu';
 import {
   applyTheme,
+  BUILTIN_DARK_THEME,
   DEFAULT_THEME_ID,
   defaultThemeColors,
   getTheme,
@@ -194,7 +195,11 @@ export class Themes extends LitElement {
             >
             <paint-button
               @click="${() => this.deleteTheme()}"
-              ?disabled="${this.selectedId === DEFAULT_THEME_ID || this.editingNewTheme}"
+              ?disabled="${
+                this.selectedId === DEFAULT_THEME_ID ||
+                this.selectedId === BUILTIN_DARK_THEME.id ||
+                this.editingNewTheme
+              }"
               >Delete</paint-button
             >
           </div>
@@ -281,7 +286,13 @@ export class Themes extends LitElement {
   }
 
   private deleteTheme(): void {
-    if (this.selectedId === DEFAULT_THEME_ID || this.editingNewTheme) return;
+    if (
+      this.selectedId === DEFAULT_THEME_ID ||
+      this.selectedId === BUILTIN_DARK_THEME.id ||
+      this.editingNewTheme
+    ) {
+      return;
+    }
     const settings = getThemeSettings();
     const deletingActive = settings.activeId === this.selectedId;
     this.themes = this.themes.filter((theme) => theme.id !== this.selectedId);

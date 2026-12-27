@@ -4,7 +4,7 @@ import { getLocalStorage } from './stored-canvas-size';
 export const TOOL_VIEW_KEY = 'paint.toolView';
 export type StoredToolView = Pick<
   DrawingContext['view'],
-  'toolRows' | 'toolOptions' | 'toolOrder' | 'toolFrame'
+  'toolRows' | 'toolOptions' | 'toolOrder' | 'toolFrame' | 'toolLayout'
 >;
 
 const DEFAULT_TOOL_VIEW: StoredToolView = {
@@ -12,6 +12,7 @@ const DEFAULT_TOOL_VIEW: StoredToolView = {
   toolOptions: 'popup',
   toolOrder: 'classic',
   toolFrame: true,
+  toolLayout: 'sidebar',
 };
 
 export function getStoredToolView(
@@ -20,10 +21,8 @@ export function getStoredToolView(
   try {
     const stored: unknown = JSON.parse(storage?.getItem(TOOL_VIEW_KEY) ?? '');
     if (typeof stored === 'object' && stored !== null) {
-      const { toolRows, toolOptions, toolOrder, toolFrame } = stored as Record<
-        string,
-        unknown
-      >;
+      const { toolRows, toolOptions, toolOrder, toolFrame, toolLayout } =
+        stored as Record<string, unknown>;
       return {
         toolRows:
           toolRows === 1 ? 1 : toolRows === 2 ? 2 : DEFAULT_TOOL_VIEW.toolRows,
@@ -39,6 +38,10 @@ export function getStoredToolView(
           typeof toolFrame === 'boolean'
             ? toolFrame
             : DEFAULT_TOOL_VIEW.toolFrame,
+        toolLayout:
+          toolLayout === 'vertical' || toolLayout === 'sidebar'
+            ? toolLayout
+            : DEFAULT_TOOL_VIEW.toolLayout,
       };
     }
   } catch {
@@ -48,13 +51,19 @@ export function getStoredToolView(
 }
 
 export function storeToolView(
-  { toolRows, toolOptions, toolOrder, toolFrame }: StoredToolView,
+  { toolRows, toolOptions, toolOrder, toolFrame, toolLayout }: StoredToolView,
   storage: Storage | null = getLocalStorage(),
 ): void {
   try {
     storage?.setItem(
       TOOL_VIEW_KEY,
-      JSON.stringify({ toolRows, toolOptions, toolOrder, toolFrame }),
+      JSON.stringify({
+        toolRows,
+        toolOptions,
+        toolOrder,
+        toolFrame,
+        toolLayout,
+      }),
     );
   } catch {
     // The storage is full or not allowed: the settings are not remembered.
