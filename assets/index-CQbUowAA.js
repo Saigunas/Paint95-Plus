@@ -6331,10 +6331,9 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
       .tools.sidebar {
         display: grid;
         grid-template-columns: repeat(2, 25px);
-        grid-template-rows: none;
-        grid-auto-flow: row;
+        grid-template-rows: repeat(8, 25px);
+        grid-auto-flow: column;
         grid-auto-columns: 25px;
-        grid-auto-rows: 25px;
         flex: none;
         width: 50px;
       }
