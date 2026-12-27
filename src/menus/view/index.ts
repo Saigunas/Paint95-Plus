@@ -1,4 +1,5 @@
 import { CustomAction } from './custom';
+import { DefaultColorsAction } from './default-colors';
 import { LargeSizeAction } from './large-size';
 import { NormalSizeAction } from './normal-size';
 import { TextToolbarAction } from './text-toolbar';
@@ -62,6 +63,11 @@ export const viewMenu: MenuEntry = {
       mnemonic: 'C',
       helpText: 'Shows or hides the color box.',
       instance: new ColorBoxAction(),
+    },
+    {
+      caption: 'Default Colors...',
+      helpText: 'Sets the canvas and paintbrush colors for new pictures.',
+      instance: new DefaultColorsAction(),
     },
     {
       caption: 'Status Bar',

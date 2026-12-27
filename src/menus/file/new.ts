@@ -6,7 +6,7 @@ import { handleUnsavedChanges } from '../../helpers/handle-unsaved-changes';
 import { resetView } from '../../helpers/magnifier';
 import { resizePicture } from '../../helpers/resize-picture';
 import { getNewPictureSize } from '../../helpers/stored-canvas-size';
-import { getStoredColors } from '../../helpers/stored-colors';
+import { getDefaultDrawingColors, getStoredColors } from '../../helpers/stored-colors';
 import { replaceDocument } from '../../helpers/update-document-context';
 import type { DrawingContext } from '../../models/drawing-context';
 import type { MenuAction } from '../../models/menu-action';
@@ -32,7 +32,8 @@ export class NewAction implements MenuAction {
       // new picture is in colors. (On a screen of 256 colors, the grey
       // showed as the nearest color of the palette: 212 as C0C0C0, 159 as
       // 808080.)
-      const background = current.colors.secondary;
+      const defaults = getDefaultDrawingColors();
+      const background = defaults?.secondary ?? current.colors.secondary;
       current.blackAndWhite = false;
       current.palette = [...DEFAULT_PALETTE];
       // Measured in Windows 95 Paint: Options > Edit Colors changes well 0
@@ -48,7 +49,7 @@ export class NewAction implements MenuAction {
       resizePicture(current, width, height);
       current.history?.clear();
       new ClearImageAction().execute(current);
-      current.colors = getStoredColors(DEFAULT_COLORS);
+      current.colors = defaults ?? getStoredColors(DEFAULT_COLORS);
       replaceDocument(undefined, UNTITLED, current);
     } catch {
       // Silently catch any errors
