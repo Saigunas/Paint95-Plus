@@ -4666,6 +4666,11 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
         min-width: 57px;
       }
 
+      div.layout.sidebar div.work-area > paint-tool-bar.right {
+        width: 57px;
+        min-width: 57px;
+      }
+
       div.work-area > paint-canvas {
         flex: 1;
       }
@@ -4768,11 +4773,12 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
         ></paint-menu-bar>
         ${this.renderDockedColorBox(`top`)} ${this.renderToolBox()}
         <div class="work-area">
-          ${this.drawingContext.view.toolLayout===`sidebar`?this.renderSidebarToolBox():``}
+          ${this.renderDockedToolBox(`left`)}
           <paint-canvas
             .drawingContext="${this.drawingContext}"
             .menuBarActive="${this.isMenuBarActive}"
           ></paint-canvas>
+          ${this.renderDockedToolBox(`right`)}
         </div>
         ${this.renderDockedColorBox(`bottom`)}
         ${this.drawingContext.view.statusBar?m` <paint-status-bar
@@ -4784,7 +4790,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
       ${this.drawingContext.view.textToolbar?m` <paint-dialog-text-toolbar
               .drawingContext="${this.drawingContext}"
             ></paint-dialog-text-toolbar>`:``}
-      ${this.renderFloatingBar(`colorBox`)}
+      ${this.renderFloatingBar(`toolBox`)} ${this.renderFloatingBar(`colorBox`)}
       ${za(this.drawingContext)?m` <paint-dialog-thumbnail
               .drawingContext="${this.drawingContext}"
             ></paint-dialog-thumbnail>`:``}
@@ -4802,10 +4808,14 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
             class="rows-${this.drawingContext.view.toolRows} ${this.drawingContext.view.toolOptions} ${this.drawingContext.view.toolFrame?`framed`:``}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
-        </paint-tool-bar>`:``}renderSidebarToolBox(){return this.drawingContext.view.toolBox?m`<paint-tool-bar class="left">
+        </paint-tool-bar>`:``}renderDockedToolBox(e){return this.drawingContext.view.toolLayout===`sidebar`&&this.isDockedAt(`toolBox`,e)?m`<paint-tool-bar
+          class="${e}"
+          @pointerdown="${e=>Rp(this,`toolBox`,e)}"
+        >
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
+            style="${C({"margin-top":`${Np(this,`toolBox`)-2}px`})}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
         </paint-tool-bar>`:``}renderDockedColorBox(e){return this.isDockedAt(`colorBox`,e)?this.renderColorRow(e):``}renderColorRow(e){let t=m`<paint-color-box
