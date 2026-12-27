@@ -3,7 +3,11 @@ $repoRoot = $PSScriptRoot
 $server = $null
 try {
     if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) {
-        throw 'Node.js is required for Paint95+ Dev.'
+        throw 'Install Node.js 26 or newer to run Paint95+ Dev.'
+    }
+    $nodeMajor = [int](& node.exe -p "process.versions.node.split('.')[0]")
+    if ($nodeMajor -lt 26) {
+        throw 'Paint95+ Dev requires Node.js 26 or newer. Install the current Node.js LTS, then try again.'
     }
 
     $npmPath = (Get-Command npm.cmd -ErrorAction Stop).Source

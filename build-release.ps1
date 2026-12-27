@@ -5,6 +5,8 @@ try {
     if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) {
         throw 'Node.js is required to build from source. Install Node.js 26 or newer, then retry.'
     }
+    $nodeMajor = [int](& node.exe -p "process.versions.node.split('.')[0]")
+    if ($nodeMajor -lt 26) { throw 'Node.js 26 or newer is required to build Paint95+.' }
     if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
         throw 'npm was not found. Repair the Node.js installation, then retry.'
     }

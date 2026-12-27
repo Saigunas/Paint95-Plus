@@ -9,6 +9,6 @@ Paint95+ keeps the classic Paint 95 look and feel, with a choice of the original
 
 ## Run from source
 
-Run `npm ci`, then `npm start`.
+Install Node.js 26 or newer, then run `npm ci` and `npm start`.
 
 Paint95+ is an independent project inspired by Windows 95 Paint and is not affiliated with Microsoft.
