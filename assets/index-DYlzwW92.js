@@ -4735,12 +4735,16 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
         flex: 0 0 57px;
         width: 57px;
         min-width: 57px;
+        position: relative;
+        z-index: 2;
       }
 
       div.layout.sidebar div.work-area > paint-tool-bar.right {
         flex: 0 0 57px;
         width: 57px;
         min-width: 57px;
+        position: relative;
+        z-index: 2;
       }
 
       div.layout.sidebar div.work-area > paint-tool-bar > paint-tool-box {
