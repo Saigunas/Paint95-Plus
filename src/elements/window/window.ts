@@ -105,10 +105,6 @@ export class Window extends LitElement {
         border-right-color: var(--button-darker);
         border-bottom-color: var(--button-darker);
         background-color: var(--button-face);
-        background-image: var(--app-background-image, none);
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
         display: flex;
         position: absolute;
         /*

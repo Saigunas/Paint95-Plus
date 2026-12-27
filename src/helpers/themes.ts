@@ -159,11 +159,17 @@ export function applyTheme(host: HTMLElement, theme?: Theme): void {
   host.style.setProperty('--app-background-image', theme?.backgroundImage
     ? `url("${theme.backgroundImage}")`
     : 'none');
+  if (theme?.backgroundImage) {
+    host.style.setProperty('--app-surface-color', 'transparent');
+    host.style.setProperty('--app-workspace-color', 'transparent');
+  } else {
+    host.style.removeProperty('--app-surface-color');
+    host.style.removeProperty('--app-workspace-color');
+  }
   host.style.backgroundImage = 'var(--app-background-image)';
   host.style.backgroundSize = 'cover';
   host.style.backgroundPosition = 'center';
   host.style.backgroundRepeat = 'no-repeat';
-  host.style.backgroundAttachment = 'fixed';
 }
 
 export function applyStoredTheme(host: HTMLElement): void {

@@ -29,11 +29,7 @@ export class StatusBar extends LitElement {
        * cannot be).
        */
       :host {
-        background-color: var(--button-face);
-        background-image: var(--app-background-image, none);
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
+        background-color: var(--app-surface-color, var(--button-face));
         box-sizing: border-box;
         flex-shrink: 0;
         min-height: 23px;

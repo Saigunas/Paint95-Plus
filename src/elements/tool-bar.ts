@@ -6,11 +6,7 @@ export class ToolBar extends LitElement {
   static get styles(): CSSResultGroup {
     return css`
       :host {
-        background-color: var(--button-face);
-        background-image: var(--app-background-image, none);
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
+        background-color: var(--app-surface-color, var(--button-face));
         padding-right: 1px;
       }
     `;

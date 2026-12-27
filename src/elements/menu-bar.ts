@@ -141,11 +141,7 @@ export class MenuBar extends LitElement {
     return css`
       /* A larger font makes the bar higher (the app's own). */
       :host {
-        background-color: var(--button-face);
-        background-image: var(--app-background-image, none);
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
+        background-color: var(--app-surface-color, var(--button-face));
         display: flex;
         flex-shrink: 0;
         min-height: 20px;

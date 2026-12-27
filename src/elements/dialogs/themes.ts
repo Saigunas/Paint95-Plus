@@ -12,6 +12,7 @@ import { DialogKeys } from '../../helpers/dialog-key-controller';
 import { getDialogTitleMenu } from '../../helpers/open-title-menu';
 import {
   applyTheme,
+  applyStoredTheme,
   BUILTIN_THEME_IDS,
   BUILTIN_THEMES,
   DEFAULT_THEME_ID,
@@ -40,6 +41,7 @@ export class Themes extends LitElement {
   @state() private draftImageName = '';
   @state() private editingNewTheme = false;
   @state() private message = '';
+  private previewingImage = false;
 
   protected readonly keys = new DialogKeys(this, {
     cancel: () => this.close(),
@@ -301,6 +303,7 @@ export class Themes extends LitElement {
   }
 
   private selectTheme(id: string): void {
+    this.restoreImagePreview();
     this.selectedId = id;
     this.editingNewTheme = id.startsWith('draft-');
     const theme = getTheme(
@@ -315,6 +318,7 @@ export class Themes extends LitElement {
   }
 
   private newTheme(): void {
+    this.restoreImagePreview();
     const sourceId = this.selectedId;
     this.selectedId = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     this.editingNewTheme = true;
@@ -350,7 +354,8 @@ export class Themes extends LitElement {
       }
       this.draftBackgroundImage = reader.result;
       this.draftImageName = file.name;
-      this.message = 'Save the theme to keep this background image.';
+      this.previewImage();
+      this.message = 'Image previewed. Save the theme to keep it.';
     });
     reader.addEventListener('error', () => {
       this.message = 'The image could not be read.';
@@ -361,7 +366,25 @@ export class Themes extends LitElement {
   private clearBackgroundImage(): void {
     this.draftBackgroundImage = '';
     this.draftImageName = '';
+    this.previewImage();
     this.message = 'Save the theme to remove its background image.';
+  }
+
+  private previewImage(): void {
+    if (!this.appElement) return;
+    this.previewingImage = true;
+    applyTheme(this.appElement, {
+      id: this.selectedId,
+      name: this.draftName,
+      colors: this.draftColors,
+      backgroundImage: this.draftBackgroundImage,
+    });
+  }
+
+  private restoreImagePreview(): void {
+    if (!this.previewingImage) return;
+    this.previewingImage = false;
+    if (this.appElement) applyStoredTheme(this.appElement);
   }
 
   private chooseThemeFile(): void {
@@ -510,6 +533,7 @@ export class Themes extends LitElement {
   }
 
   private close(): void {
+    this.restoreImagePreview();
     this.dispatchEvent(new CustomEvent('close'));
   }
 }
