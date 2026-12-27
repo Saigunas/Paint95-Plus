@@ -304,7 +304,7 @@ export class App extends LitElement {
 
       div.layout.sidebar div.work-area > paint-tool-bar > paint-tool-box {
         box-sizing: border-box;
-        flex: 0 0 50px;
+        flex: none;
         width: 50px;
         min-width: 50px;
       }

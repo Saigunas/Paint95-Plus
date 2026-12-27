@@ -66,6 +66,17 @@ export class ToolBox extends LitElement {
         align-items: flex-start;
       }
 
+      :host([layout='sidebar']) {
+        flex-direction: column;
+      }
+
+      :host([layout='sidebar']) paint-inset-container.options-persistent {
+        box-sizing: border-box;
+        flex: none;
+        width: 50px;
+        height: 66px;
+      }
+
       .tools {
         display: flex;
         flex-flow: row wrap;
@@ -186,7 +197,7 @@ export class ToolBox extends LitElement {
     const toolFrame =
       this.layout !== 'sidebar' && this.drawingContext.view.toolFrame;
     const toolOptions =
-      this.layout === 'sidebar' ? 'popup' : this.drawingContext.view.toolOptions;
+      this.layout === 'sidebar' ? 'persistent' : this.drawingContext.view.toolOptions;
     return html`
       ${
         toolFrame
@@ -259,7 +270,7 @@ export class ToolBox extends LitElement {
   }
 
   protected updated(): void {
-    if (this.layout !== 'sidebar' && this.drawingContext.view.toolOptions === 'persistent') {
+    if (this.layout === 'sidebar' || this.drawingContext.view.toolOptions === 'persistent') {
       this.closeOptions();
     }
     const tip = this.renderRoot.querySelector<HTMLElement>('.tool-tip');
@@ -474,7 +485,7 @@ export class ToolBox extends LitElement {
     if (this.drawingContext.tool !== button.tool) {
       this.selectTool(button.tool);
     }
-    if (this.layout !== 'sidebar' && this.drawingContext.view.toolOptions === 'persistent') {
+    if (this.layout === 'sidebar' || this.drawingContext.view.toolOptions === 'persistent') {
       this.closeOptions();
       return;
     }
