@@ -291,6 +291,11 @@ export class App extends LitElement {
         min-width: 57px;
       }
 
+      div.layout.sidebar div.work-area > paint-tool-bar.right {
+        width: 57px;
+        min-width: 57px;
+      }
+
       div.work-area > paint-canvas {
         flex: 1;
       }
@@ -513,15 +518,12 @@ export class App extends LitElement {
         ></paint-menu-bar>
         ${this.renderDockedColorBox('top')} ${this.renderToolBox()}
         <div class="work-area">
-          ${
-            this.drawingContext.view.toolLayout === 'sidebar'
-              ? this.renderSidebarToolBox()
-              : ''
-          }
+          ${this.renderDockedToolBox('left')}
           <paint-canvas
             .drawingContext="${this.drawingContext}"
             .menuBarActive="${this.isMenuBarActive}"
           ></paint-canvas>
+          ${this.renderDockedToolBox('right')}
         </div>
         ${this.renderDockedColorBox('bottom')}
         ${
@@ -541,7 +543,7 @@ export class App extends LitElement {
             ></paint-dialog-text-toolbar>`
           : ''
       }
-      ${this.renderFloatingBar('colorBox')}
+      ${this.renderFloatingBar('toolBox')} ${this.renderFloatingBar('colorBox')}
       ${
         isThumbnailShown(this.drawingContext)
           ? html` <paint-dialog-thumbnail
@@ -583,12 +585,21 @@ export class App extends LitElement {
       : '';
   }
 
-  private renderSidebarToolBox(): TemplateResult | '' {
-    return this.drawingContext.view.toolBox
-      ? html`<paint-tool-bar class="left">
+  /** Shows the tool box docked beside the canvas. */
+  private renderDockedToolBox(side: DockSide): TemplateResult | '' {
+    return this.drawingContext.view.toolLayout === 'sidebar' &&
+      this.isDockedAt('toolBox', side)
+      ? html`<paint-tool-bar
+          class="${side}"
+          @pointerdown="${(event: PointerEvent) =>
+            pressDockedBar(this, 'toolBox', event)}"
+        >
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
+            style="${inlineStyle({
+              'margin-top': `${getShownBarOffset(this, 'toolBox') - 2}px`,
+            })}"
           ></paint-tool-box>
           <paint-ruler></paint-ruler>
         </paint-tool-bar>`
