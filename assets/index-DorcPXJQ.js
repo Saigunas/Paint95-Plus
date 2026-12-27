@@ -4658,8 +4658,7 @@ Do you want to continue?`,icon:`warning`,title:`Paint`,layout:`yes-no`,closeDisa
 
       div.layout.sidebar div.work-area {
         grid-row: 3;
-        display: grid;
-        grid-template-columns: 57px minmax(0, 1fr);
+        display: flex;
       }
 
       div.layout.sidebar div.work-area > paint-tool-bar.left {
