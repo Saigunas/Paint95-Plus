@@ -615,7 +615,7 @@ export class App extends LitElement {
           <paint-ruler></paint-ruler>
           <paint-tool-box
             .drawingContext="${this.drawingContext}"
-            .layout="sidebar"
+            layout="sidebar"
             style="${inlineStyle({
               'margin-top': `${getShownBarOffset(this, 'toolBox') - 2}px`,
             })}"
