@@ -1,4 +1,5 @@
 import { storeToolView } from '../../helpers/stored-tool-view';
+import { storeBars } from '../../helpers/stored-bars';
 import { updateContext } from '../../helpers/update-context';
 import type { DrawingContext } from '../../models/drawing-context';
 import type { MenuAction } from '../../models/menu-action';
@@ -64,6 +65,10 @@ export class ToolLayoutAction implements MenuAction {
   }
   execute(drawingContext: DrawingContext): void {
     drawingContext.view.toolLayout = this.layout;
+    if (this.layout === 'sidebar') {
+      drawingContext.view.toolBoxPlace = { docked: true, side: 'left', offset: 0 };
+      storeBars(drawingContext.view);
+    }
     if (this.layout === 'vertical') {
       drawingContext.view.toolRows = 2;
       drawingContext.view.toolOptions = 'persistent';
