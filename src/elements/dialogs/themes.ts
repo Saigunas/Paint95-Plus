@@ -12,12 +12,15 @@ import { DialogKeys } from '../../helpers/dialog-key-controller';
 import { getDialogTitleMenu } from '../../helpers/open-title-menu';
 import {
   applyTheme,
-  BUILTIN_DARK_THEME,
+  BUILTIN_THEME_IDS,
+  BUILTIN_THEMES,
   DEFAULT_THEME_ID,
   defaultThemeColors,
   getTheme,
   getThemeColors,
   getThemeSettings,
+  parseThemeConfig,
+  SYSTEM_THEME_CONFIG,
   storeThemeSettings,
   THEME_ITEMS,
   type Theme,
@@ -30,9 +33,11 @@ export class Themes extends LitElement {
   @property({ attribute: false }) appElement?: HTMLElement;
   @state() private themes: Theme[] = [];
   @state() private selectedId = DEFAULT_THEME_ID;
-  @state() private draftName = 'Default';
+  @state() private draftName = 'Use system';
   @state() private draftColors: Record<ThemeProperty, string> =
     defaultThemeColors();
+  @state() private draftBackgroundImage = '';
+  @state() private draftImageName = '';
   @state() private editingNewTheme = false;
   @state() private message = '';
 
@@ -83,7 +88,7 @@ export class Themes extends LitElement {
 
       .colors {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 46px;
+        grid-template-columns: minmax(0, 1fr) max-content;
         align-items: center;
         row-gap: 3px;
         margin: 0;
@@ -102,6 +107,50 @@ export class Themes extends LitElement {
         padding: 1px;
       }
 
+      .app-background-controls {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+      }
+
+      .app-background-controls input[type='color'] {
+        box-sizing: border-box;
+        flex: 0 0 42px;
+      }
+
+      .upload-image {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 23px;
+        padding: 1px 5px;
+        border: 1px solid var(--button-dark);
+        background: var(--button-face);
+        box-shadow: inset 1px 1px var(--button-light), inset -1px -1px var(--button-darker);
+        white-space: nowrap;
+      }
+
+      .upload-image input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .upload-image.disabled {
+        opacity: 0.55;
+      }
+
+      .image-name {
+        max-width: 90px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       .message {
         min-height: 16px;
         margin: 7px 0 2px;
@@ -116,6 +165,12 @@ export class Themes extends LitElement {
 
       .buttons paint-button {
         min-width: 72px;
+      }
+
+      .share-actions {
+        display: flex;
+        gap: 5px;
+        margin-top: 8px;
       }
     `;
   }
@@ -143,7 +198,7 @@ export class Themes extends LitElement {
                   (event.currentTarget as HTMLSelectElement).value,
                 )}"
             >
-              <option value="default">Default</option>
+              <option value="${DEFAULT_THEME_ID}">Use system</option>
               ${this.themes.map(
                 (theme) =>
                   html`<option value="${theme.id}">${theme.name}</option>`,
@@ -164,6 +219,7 @@ export class Themes extends LitElement {
               type="text"
               maxlength="40"
               .value="${this.draftName}"
+              ?disabled="${this.isPresetSelected}"
               @input="${(event: Event) =>
                 (this.draftName = (
                   event.currentTarget as HTMLInputElement
@@ -172,21 +228,31 @@ export class Themes extends LitElement {
           </div>
           <fieldset class="colors">
             <legend>App colors</legend>
-            ${THEME_ITEMS.map(
-              ({ property, label }) => html`
-                <label for="${this.inputId(property)}">${label}</label>
-                <input
-                  id="${this.inputId(property)}"
-                  type="color"
-                  .value="${this.draftColors[property]}"
-                  @input="${(event: Event) =>
-                    this.changeColor(
-                      property,
-                      (event.currentTarget as HTMLInputElement).value,
-                    )}"
-                />
-              `,
-            )}
+            ${THEME_ITEMS.map(({ property, label }) => html`
+              <label for="${this.inputId(property)}">${label}</label>
+              ${property === '--canvas'
+                ? html`<div class="app-background-controls">
+                    <label class="upload-image ${this.isPresetSelected ? 'disabled' : ''}">Upload image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" ?disabled="${this.isPresetSelected}" @change="${(event: Event) => this.uploadBackground(event)}" /></label>
+                    ${this.draftImageName && !this.isPresetSelected
+                      ? html`<span class="image-name" title="${this.draftImageName}">${this.draftImageName}</span>
+                          <paint-button @click="${() => this.clearBackgroundImage()}">Clear</paint-button>`
+                      : ''}
+                    <input
+                      id="${this.inputId(property)}"
+                      type="color"
+                      .value="${this.draftColors[property]}"
+                      ?disabled="${this.isPresetSelected}"
+                      @input="${(event: Event) => this.changeColor(property, (event.currentTarget as HTMLInputElement).value)}"
+                    />
+                  </div>`
+                : html`<input
+                    id="${this.inputId(property)}"
+                    type="color"
+                    .value="${this.draftColors[property]}"
+                    ?disabled="${this.isPresetSelected}"
+                    @input="${(event: Event) => this.changeColor(property, (event.currentTarget as HTMLInputElement).value)}"
+                  />`}
+            `)}
           </fieldset>
           <div class="message" role="status">${this.message}</div>
           <div class="theme-actions">
@@ -196,18 +262,22 @@ export class Themes extends LitElement {
             <paint-button
               @click="${() => this.deleteTheme()}"
               ?disabled="${
-                this.selectedId === DEFAULT_THEME_ID ||
-                this.selectedId === BUILTIN_DARK_THEME.id ||
-                this.editingNewTheme
+                this.isPresetSelected || this.editingNewTheme
               }"
               >Delete</paint-button
             >
+          </div>
+          <div class="share-actions">
+            <paint-button @click="${() => this.chooseThemeFile()}">Import theme</paint-button>
+            <paint-button @click="${() => this.exportTheme()}">Export theme</paint-button>
+            <input id="theme-file-import" type="file" accept=".json,application/json" hidden @change="${(event: Event) => this.importTheme(event)}" />
           </div>
           <div class="buttons">
             <paint-button @click="${() => this.loadTheme()}"
               >Load Theme</paint-button
             >
             <paint-button @click="${() => this.saveTheme()}"
+              ?disabled="${this.isPresetSelected}"
               >Save Theme</paint-button
             >
             <paint-button @click="${() => this.close()}">Close</paint-button>
@@ -217,6 +287,10 @@ export class Themes extends LitElement {
     `;
   }
 
+  private get isPresetSelected(): boolean {
+    return BUILTIN_THEME_IDS.has(this.selectedId);
+  }
+
   private selectTheme(id: string): void {
     this.selectedId = id;
     this.editingNewTheme = id.startsWith('draft-');
@@ -224,26 +298,128 @@ export class Themes extends LitElement {
       { activeId: DEFAULT_THEME_ID, themes: this.themes },
       id,
     );
-    this.draftName = theme?.name ?? 'Default';
+    this.draftName = theme?.name ?? 'Use system';
     this.draftColors = getThemeColors(theme);
+    this.draftBackgroundImage = theme?.backgroundImage ?? '';
+    this.draftImageName = theme?.backgroundImage ? 'Image selected' : '';
     this.message = '';
   }
 
   private newTheme(): void {
     const sourceId = this.selectedId;
-    this.selectedId = `draft-${Date.now()}`;
+    this.selectedId = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     this.editingNewTheme = true;
     this.draftName = 'New Theme';
     const settings = getThemeSettings();
     const source =
       getTheme(settings, sourceId) ?? getTheme(settings, settings.activeId);
     this.draftColors = getThemeColors(source);
+    this.draftBackgroundImage = source?.backgroundImage ?? '';
+    this.draftImageName = source?.backgroundImage ? 'Image selected' : '';
     this.message = 'Choose a name and colors, then save the theme.';
   }
 
   private changeColor(property: ThemeProperty, color: string): void {
     this.draftColors = { ...this.draftColors, [property]: color };
     this.message = 'Save the theme to keep these colors.';
+  }
+
+  private uploadBackground(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(file.type)) {
+      this.message = 'Choose a PNG, JPEG, GIF, WebP, or AVIF image.';
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener('load', () => {
+      if (typeof reader.result !== 'string') {
+        this.message = 'The image could not be read.';
+        return;
+      }
+      this.draftBackgroundImage = reader.result;
+      this.draftImageName = file.name;
+      this.message = 'Save the theme to keep this background image.';
+    });
+    reader.addEventListener('error', () => {
+      this.message = 'The image could not be read.';
+    });
+    reader.readAsDataURL(file);
+  }
+
+  private clearBackgroundImage(): void {
+    this.draftBackgroundImage = '';
+    this.draftImageName = '';
+    this.message = 'Save the theme to remove its background image.';
+  }
+
+  private chooseThemeFile(): void {
+    this.renderRoot
+      .querySelector<HTMLInputElement>('#theme-file-import')
+      ?.click();
+  }
+
+  private async importTheme(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    try {
+      const imported = parseThemeConfig(JSON.parse(await file.text()));
+      if (!imported) {
+        this.message = 'This file is not a valid Paint95+ theme.';
+        return;
+      }
+      if (BUILTIN_THEME_IDS.has(imported.id)) {
+        this.message = 'That ID belongs to a built-in theme. Rename its ID in the JSON file.';
+        return;
+      }
+      const updatedThemes = [
+        ...this.themes.filter((theme) => theme.id !== imported.id),
+        imported,
+      ];
+      if (!storeThemeSettings({ activeId: imported.id, themes: updatedThemes })) {
+        this.message = 'Could not import. Browser storage may be full; try a smaller image.';
+        return;
+      }
+      this.themes = updatedThemes;
+      this.selectTheme(imported.id);
+      if (this.appElement) applyTheme(this.appElement, imported);
+      this.message = `${imported.name} imported and active.`;
+    } catch {
+      this.message = 'Could not read that theme file.';
+    }
+  }
+
+  private exportTheme(): void {
+    const selected = this.editingNewTheme
+      ? {
+          id: `theme-${this.draftName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          name: this.draftName.trim() || 'New Theme',
+          colors: { ...this.draftColors },
+          ...(this.draftBackgroundImage
+            ? { backgroundImage: this.draftBackgroundImage }
+            : {}),
+        }
+      : this.selectedId === DEFAULT_THEME_ID
+        ? SYSTEM_THEME_CONFIG
+        : getTheme({ activeId: DEFAULT_THEME_ID, themes: this.themes }, this.selectedId);
+    if (!selected) {
+      this.message = 'Select or save a theme before exporting it.';
+      return;
+    }
+    const blob = new Blob([`${JSON.stringify(selected, null, 2)}\n`], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${selected.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    this.message = `${selected.name} exported as a theme JSON file.`;
   }
 
   private loadTheme(): void {
@@ -256,8 +432,12 @@ export class Themes extends LitElement {
       this.selectedId,
     );
     if (this.appElement) applyTheme(this.appElement, theme);
-    storeThemeSettings({ activeId: this.selectedId, themes: this.themes });
-    this.message = `${this.draftName} is active.`;
+    this.message = storeThemeSettings({
+      activeId: this.selectedId,
+      themes: this.themes,
+    })
+      ? `${this.draftName} is active.`
+      : `${this.draftName} is active until the app closes; storage is unavailable.`;
   }
 
   private saveTheme(): void {
@@ -266,7 +446,9 @@ export class Themes extends LitElement {
       this.message = 'Enter a theme name first.';
       return;
     }
-    const isNew = this.editingNewTheme || this.selectedId === DEFAULT_THEME_ID;
+    const isBuiltIn = this.selectedId === DEFAULT_THEME_ID ||
+      BUILTIN_THEMES.some((theme) => theme.id === this.selectedId);
+    const isNew = this.editingNewTheme || isBuiltIn;
     const id = isNew
       ? `theme-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
       : this.selectedId;
@@ -274,21 +456,29 @@ export class Themes extends LitElement {
       id,
       name: name.slice(0, 40),
       colors: { ...this.draftColors },
+      ...(this.draftBackgroundImage
+        ? { backgroundImage: this.draftBackgroundImage }
+        : {}),
     };
-    this.themes = isNew
-      ? [...this.themes, theme]
+    const updatedThemes = isNew
+      ? [...this.themes.filter((saved) => saved.id !== id), theme]
       : this.themes.map((saved) => (saved.id === id ? theme : saved));
+    if (!storeThemeSettings({ activeId: id, themes: updatedThemes })) {
+      this.message = 'Could not save. Storage may be full; try a smaller image.';
+      return;
+    }
+    this.themes = [...updatedThemes];
     this.selectedId = id;
     this.editingNewTheme = false;
+    this.draftImageName = this.draftBackgroundImage ? 'Image selected' : '';
     if (this.appElement) applyTheme(this.appElement, theme);
-    storeThemeSettings({ activeId: id, themes: this.themes });
     this.message = `${theme.name} saved and active.`;
   }
 
   private deleteTheme(): void {
     if (
       this.selectedId === DEFAULT_THEME_ID ||
-      this.selectedId === BUILTIN_DARK_THEME.id ||
+      BUILTIN_THEMES.some((theme) => theme.id === this.selectedId) ||
       this.editingNewTheme
     ) {
       return;
@@ -302,7 +492,7 @@ export class Themes extends LitElement {
     storeThemeSettings({ activeId, themes: this.themes });
     this.selectTheme(DEFAULT_THEME_ID);
     this.message = deletingActive
-      ? 'Theme deleted. Default is active.'
+      ? 'Theme deleted. Use system is active.'
       : 'Theme deleted.';
   }
 

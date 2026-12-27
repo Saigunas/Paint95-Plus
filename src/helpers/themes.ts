@@ -1,6 +1,7 @@
 import { getLocalStorage } from './stored-canvas-size';
 
-export const DEFAULT_THEME_ID = 'default';
+export const DEFAULT_THEME_ID = 'system';
+const LEGACY_DEFAULT_THEME_ID = 'default';
 export const THEMES_KEY = 'paint.themes';
 
 export const THEME_ITEMS = [
@@ -43,6 +44,7 @@ export interface Theme {
   id: string;
   name: string;
   colors: ThemeColors;
+  backgroundImage?: string;
 }
 
 export interface ThemeSettings {
@@ -50,22 +52,25 @@ export interface ThemeSettings {
   themes: Theme[];
 }
 
-export const BUILTIN_DARK_THEME: Theme = {
-  id: 'dark',
-  name: 'Dark',
-  colors: {
-    '--canvas': '#202124',
-    '--button-face': '#2B2D31',
-    '--button-face-light': '#393C42',
-    '--button-light': '#52565E',
-    '--button-dark': '#16181B',
-    '--button-darker': '#08090A',
-    '--button-text': '#F1F3F4',
-    '--disabled-text': '#82868C',
-    '--highlight': '#315B9A',
-    '--highlight-text': '#FFFFFF',
-  },
-};
+const themeModules = import.meta.glob<unknown>('../themes/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+const bundledThemes = Object.values(themeModules)
+  .map(readTheme)
+  .filter((theme): theme is Theme => !!theme);
+
+export const SYSTEM_THEME_CONFIG = bundledThemes.find(
+  (theme) => theme.id === DEFAULT_THEME_ID,
+) ?? { id: DEFAULT_THEME_ID, name: 'Use system', colors: {} };
+export const BUILTIN_THEMES = bundledThemes.filter(
+  (theme) => theme.id !== DEFAULT_THEME_ID,
+);
+export const BUILTIN_THEME_IDS = new Set([
+  DEFAULT_THEME_ID,
+  ...BUILTIN_THEMES.map(({ id }) => id),
+]);
 
 const DEFAULT_SETTINGS: ThemeSettings = {
   activeId: DEFAULT_THEME_ID,
@@ -78,15 +83,20 @@ export function getThemeSettings(
   try {
     const stored: unknown = JSON.parse(storage?.getItem(THEMES_KEY) ?? '');
     if (typeof stored !== 'object' || stored === null) {
-      return { ...DEFAULT_SETTINGS, themes: [BUILTIN_DARK_THEME] };
+      return { ...DEFAULT_SETTINGS, themes: BUILTIN_THEMES };
     }
     const record = stored as Record<string, unknown>;
-    const themes = Array.isArray(record.themes)
+    const storedThemes = Array.isArray(record.themes)
       ? record.themes.map(readTheme).filter((theme): theme is Theme => !!theme)
       : [];
-    if (!themes.some(({ id }) => id === BUILTIN_DARK_THEME.id)) {
-      themes.unshift(BUILTIN_DARK_THEME);
-    }
+    const themes = [
+      ...BUILTIN_THEMES,
+      ...storedThemes.filter(
+        ({ id }) => !BUILTIN_THEMES.some((builtin) => builtin.id === id),
+      ),
+    ];
+    // Older versions called the OS-following choice "default".
+    if (record.activeId === LEGACY_DEFAULT_THEME_ID) record.activeId = DEFAULT_THEME_ID;
     const activeId =
       typeof record.activeId === 'string' &&
       (record.activeId === DEFAULT_THEME_ID ||
@@ -95,18 +105,21 @@ export function getThemeSettings(
         : DEFAULT_THEME_ID;
     return { activeId, themes };
   } catch {
-    return { ...DEFAULT_SETTINGS, themes: [BUILTIN_DARK_THEME] };
+    return { ...DEFAULT_SETTINGS, themes: BUILTIN_THEMES };
   }
 }
 
 export function storeThemeSettings(
   settings: ThemeSettings,
   storage: Storage | null = getLocalStorage(),
-): void {
+): boolean {
   try {
-    storage?.setItem(THEMES_KEY, JSON.stringify(settings));
+    if (!storage) return false;
+    const serialized = JSON.stringify(settings);
+    storage.setItem(THEMES_KEY, serialized);
+    return storage.getItem(THEMES_KEY) === serialized;
   } catch {
-    // The storage is full or not allowed: the themes are not remembered.
+    return false;
   }
 }
 
@@ -143,6 +156,12 @@ export function applyTheme(host: HTMLElement, theme?: Theme): void {
       host.style.removeProperty(property);
     }
   }
+  host.style.backgroundImage = theme?.backgroundImage
+    ? `url("${theme.backgroundImage}")`
+    : '';
+  host.style.backgroundSize = theme?.backgroundImage ? 'cover' : '';
+  host.style.backgroundPosition = theme?.backgroundImage ? 'center' : '';
+  host.style.backgroundRepeat = theme?.backgroundImage ? 'no-repeat' : '';
 }
 
 export function applyStoredTheme(host: HTMLElement): void {
@@ -170,7 +189,21 @@ function readTheme(value: unknown): Theme | undefined {
     const color = source[property];
     if (isColor(color)) colors[property] = color;
   }
-  return { id: record.id, name: record.name.trim().slice(0, 40), colors };
+  const backgroundImage =
+    typeof record.backgroundImage === 'string' &&
+    /^data:image\/(?:png|jpeg|gif|webp|avif);base64,/i.test(record.backgroundImage)
+      ? record.backgroundImage
+      : undefined;
+  return {
+    id: record.id,
+    name: record.name.trim().slice(0, 40),
+    colors,
+    ...(backgroundImage ? { backgroundImage } : {}),
+  };
+}
+
+export function parseThemeConfig(value: unknown): Theme | undefined {
+  return readTheme(value);
 }
 
 function isColor(value: unknown): value is string {

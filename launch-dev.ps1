@@ -1,48 +1,98 @@
 $ErrorActionPreference = 'Stop'
 $repoRoot = $PSScriptRoot
+$runtimeRoot = Join-Path $env:USERPROFILE 'Documents\Codex\Paint95-Plus-DevRuntime'
+$nodeRoot = Join-Path $runtimeRoot 'node-v26.15.1-win-x64'
+$projectRoot = Join-Path $runtimeRoot 'project'
 $server = $null
 try {
-    if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) {
-        throw 'Install Node.js 26 or newer to run Paint95+ Dev.'
-    }
-    $nodeMajor = [int](& node.exe -p "process.versions.node.split('.')[0]")
-    if ($nodeMajor -lt 26) {
-        throw 'Paint95+ Dev requires Node.js 26 or newer. Install the current Node.js LTS, then try again.'
+    $nodePath = Join-Path $nodeRoot 'node.exe'
+    $npmPath = Join-Path $nodeRoot 'npm.cmd'
+    if (-not (Test-Path -LiteralPath $nodePath) -or -not (Test-Path -LiteralPath $npmPath)) {
+        throw 'The Paint95+ Dev runtime is missing. Reinstall Node.js 26 and try again.'
     }
 
-    $npmPath = (Get-Command npm.cmd -ErrorAction Stop).Source
-    if (-not (Test-Path (Join-Path $repoRoot 'node_modules\.bin\vite.cmd'))) {
-        & $npmPath ci --no-audit --no-fund
-        if ($LASTEXITCODE -ne 0) {
-            throw 'Dependency setup failed. Close any running Node-based Paint95+ window and try again.'
+    if (-not (Test-Path -LiteralPath $projectRoot)) {
+        New-Item -ItemType Directory -Path $projectRoot | Out-Null
+    }
+    foreach ($item in @('package.json', 'package-lock.json', 'tsconfig.json', 'index.html', 'vite.config.mjs', 'src', 'public', 'types')) {
+        Copy-Item -LiteralPath (Join-Path $repoRoot $item) -Destination $projectRoot -Recurse -Force
+    }
+
+    $env:PATH = $nodeRoot + ';' + $env:PATH
+    $viteShim = Join-Path $projectRoot 'node_modules\.bin\vite.cmd'
+    $lockHash = (Get-FileHash -LiteralPath (Join-Path $projectRoot 'package-lock.json') -Algorithm SHA256).Hash
+    $hashMarker = Join-Path $projectRoot '.paint95-lock-hash'
+    $storedHash = if (Test-Path -LiteralPath $hashMarker) { Get-Content -LiteralPath $hashMarker -Raw } else { '' }
+    if (-not (Test-Path -LiteralPath $viteShim) -or $storedHash.Trim() -ne $lockHash) {
+        Push-Location $projectRoot
+        try {
+            & $npmPath ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) {
+                throw 'Dependency setup failed in the Paint95+ Dev runtime.'
+            }
+            Set-Content -LiteralPath $hashMarker -Value $lockHash -NoNewline
+        } finally {
+            Pop-Location
         }
     }
 
-    $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-    $probe.Start()
-    $port = ([Net.IPEndPoint]$probe.LocalEndpoint).Port
-    $probe.Stop()
+    $port = $null
+    $startServer = $false
+    foreach ($candidate in @(4173, 5173)) {
+        $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $candidate)
+        try {
+            $probe.Start()
+            $probe.Stop()
+            $port = $candidate
+            $startServer = $true
+            break
+        } catch {
+            $probe.Stop()
+            try {
+                $existing = Invoke-WebRequest -Uri "http://127.0.0.1:$candidate/" -UseBasicParsing -TimeoutSec 2
+                if ($existing.StatusCode -eq 200 -and $existing.Content.Contains('<title>Paint95+</title>')) {
+                    $port = $candidate
+                    break
+                }
+            } catch {
+                # Try the other stable local app port.
+            }
+        } finally {
+        }
+    }
+    if (-not $port) {
+        throw 'Ports 4173 and 5173 are both busy. Close the other local Paint95+ server and try again.'
+    }
     $url = "http://127.0.0.1:$port/"
 
-    $shell = $env:ComSpec
-    if (-not $shell) { $shell = 'cmd.exe' }
-    $arguments = '/c "' + $npmPath + '" start -- --host 127.0.0.1 --port ' + $port + ' --strictPort'
-    $server = Start-Process -FilePath $shell -ArgumentList $arguments -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru
+    if ($startServer) {
+        $npmCli = Join-Path $nodeRoot 'node_modules\npm\bin\npm-cli.js'
+        $server = Start-Process -FilePath $nodePath -ArgumentList @(
+            $npmCli,
+            'start',
+            '--',
+            '--host',
+            '127.0.0.1',
+            '--port',
+            [string]$port,
+            '--strictPort'
+        ) -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
 
-    $ready = $false
-    for ($attempt = 0; $attempt -lt 40; $attempt++) {
-        try {
-            $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2
-            if ($page.StatusCode -eq 200 -and $page.Content.Contains('<title>Paint95+</title>')) {
-                $ready = $true
-                break
-            }
-        } catch { }
-        if ($server.HasExited) { break }
-        Start-Sleep -Milliseconds 500
-    }
-    if (-not $ready) {
-        throw 'The latest source did not start. Check the Node.js dependencies and try again.'
+        $ready = $false
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            try {
+                $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2
+                if ($page.StatusCode -eq 200 -and $page.Content.Contains('<title>Paint95+</title>')) {
+                    $ready = $true
+                    break
+                }
+            } catch { }
+            if ($server.HasExited) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        if (-not $ready) {
+            throw 'The latest source did not start. Check the Paint95+ Dev runtime and try again.'
+        }
     }
 
     $browsers = @(
@@ -59,6 +109,7 @@ try {
     }
 }
 catch {
+    $_.ToString() | Set-Content -LiteralPath (Join-Path $runtimeRoot 'last-launch-error.txt')
     Add-Type -AssemblyName System.Windows.Forms
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'Paint95+ Dev', 'OK', 'Error') | Out-Null
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }

@@ -40,18 +40,18 @@ export const viewMenu: MenuEntry = {
     {
       caption: 'Tool Layout',
       mnemonic: 'y',
-      helpText: 'Places the tool box beside the canvas or above it.',
+      helpText: 'Places the tool box at the side or above the canvas.',
       entries: [
         {
-          caption: 'Side Toolbar',
+          caption: 'Horizontal',
           mnemonic: 'S',
-          helpText: 'Shows the tools beside the canvas.',
+          helpText: 'Shows the classic tool box at the left of the canvas.',
           instance: new ToolLayoutAction('sidebar'),
         },
         {
-          caption: 'Vertical Toolbar',
+          caption: 'Vertical',
           mnemonic: 'V',
-          helpText: 'Shows the tools above the canvas.',
+          helpText: 'Shows the tool box above the canvas.',
           instance: new ToolLayoutAction('vertical'),
         },
       ],

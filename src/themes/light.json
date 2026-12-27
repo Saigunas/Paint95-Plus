@@ -1,0 +1,16 @@
+{
+  "id": "light",
+  "name": "Light",
+  "colors": {
+    "--canvas": "#808080",
+    "--button-face": "#C0C0C0",
+    "--button-face-light": "#DFDFDF",
+    "--button-light": "#FFFFFF",
+    "--button-dark": "#808080",
+    "--button-darker": "#000000",
+    "--button-text": "#000000",
+    "--disabled-text": "#808080",
+    "--highlight": "#000080",
+    "--highlight-text": "#FFFFFF"
+  }
+}

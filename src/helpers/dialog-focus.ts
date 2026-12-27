@@ -15,7 +15,8 @@ type FocusCandidate = Partial<Pick<HTMLInputElement, 'tagName' | 'disabled'>>;
 export function takesFocus(path: readonly FocusCandidate[]): boolean {
   return path.some(
     ({ tagName, disabled }) =>
-      tagName === 'PAINT-BUTTON' || (tagName === 'INPUT' && !disabled),
+      tagName === 'PAINT-BUTTON' ||
+      ((tagName === 'INPUT' || tagName === 'SELECT') && !disabled),
   );
 }
 

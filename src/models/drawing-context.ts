@@ -200,7 +200,7 @@ export interface DrawingContext {
     toolOrder: 'classic' | 'sequential';
     /** Whether the tools sit inside a recessed frame. */
     toolFrame: boolean;
-    /** Whether the tools sit beside the canvas or above it. */
+    /** Whether the tool box is horizontal at the side or vertical above. */
     toolLayout: 'sidebar' | 'vertical';
     /**
      * Determines if the text toolbar is visible. This property is set to true

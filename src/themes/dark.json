@@ -1,0 +1,16 @@
+{
+  "id": "dark",
+  "name": "Dark",
+  "colors": {
+    "--canvas": "#202020",
+    "--button-face": "#404040",
+    "--button-face-light": "#404040",
+    "--button-light": "#808080",
+    "--button-dark": "#202020",
+    "--button-darker": "#000000",
+    "--button-text": "#FFFFFF",
+    "--disabled-text": "#404040",
+    "--highlight": "#000080",
+    "--highlight-text": "#FFFFFF"
+  }
+}
