@@ -30,6 +30,7 @@ jest.mock('../../helpers/dialog', () => ({ showDialog: jest.fn() }));
 jest.mock('../../helpers/finish-drawing', () => ({ finishDrawing: jest.fn() }));
 jest.mock('../../helpers/resize-picture', () => ({ resizePicture: jest.fn() }));
 jest.mock('../../helpers/stored-canvas-size', () => ({
+  ...jest.requireActual('../../helpers/stored-canvas-size'),
   storeCanvasSize: jest.fn(),
 }));
 
