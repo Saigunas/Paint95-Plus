@@ -606,7 +606,7 @@ export class App extends LitElement {
   /** Shows the tool box docked beside the canvas. */
   private renderDockedToolBox(side: DockSide): TemplateResult | '' {
     return this.drawingContext.view.toolLayout === 'sidebar' &&
-      this.isDockedAt('toolBox', side)
+      side === 'left'
       ? html`<paint-tool-bar
           class="${side}"
           @pointerdown="${(event: PointerEvent) =>
@@ -658,7 +658,9 @@ export class App extends LitElement {
    */
   private renderFloatingBar(bar: Bar): TemplateResult | '' {
     const { view } = this.drawingContext;
-    return view[bar] && !view[getBarPlaceKey(bar)].docked
+    return view[bar] &&
+      !(bar === 'toolBox' && view.toolLayout === 'sidebar') &&
+      !view[getBarPlaceKey(bar)].docked
       ? html`<paint-dialog-floating-bar
           .bar="${bar}"
           .drawingContext="${this.drawingContext}"
