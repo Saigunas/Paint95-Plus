@@ -38,13 +38,13 @@ export const viewMenu: MenuEntry = {
       instance: new ToolBoxAction(),
     },
     {
-      caption: 'Tool Layout',
-      mnemonic: 'y',
+      caption: 'Layout',
+      mnemonic: 'L',
       helpText: 'Places the tool box at the side or above the canvas.',
       entries: [
         {
-          caption: 'Horizontal',
-          mnemonic: 'H',
+          caption: 'Classic',
+          mnemonic: 'C',
           helpText: 'Shows the classic tool box at the left of the canvas.',
           instance: new ToolLayoutAction('sidebar'),
         },

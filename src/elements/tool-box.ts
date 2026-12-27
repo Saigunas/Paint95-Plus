@@ -99,15 +99,12 @@ export class ToolBox extends LitElement {
       }
 
       .tools.sidebar {
-        display: grid !important;
-        grid-template-columns: 25px 25px !important;
-        grid-template-rows: repeat(8, 25px) !important;
-        grid-auto-flow: column !important;
-        grid-auto-columns: 25px !important;
-        grid-auto-rows: 25px !important;
+        display: grid;
+        grid-template-columns: repeat(2, 25px);
+        grid-auto-flow: row;
+        grid-auto-rows: 25px;
         flex: none;
         width: 50px;
-        height: 200px;
       }
 
       :host(.persistent) > .tools {
@@ -233,9 +230,12 @@ export class ToolBox extends LitElement {
 
   private renderTools(): TemplateResult[] {
     return tools.map(
-      (tool) =>
+      (tool, index) =>
         html` <paint-tool
           .tool=${tool}
+          style=${this.layout === 'sidebar'
+            ? `grid-row: ${Math.floor(index / 2) + 1}; grid-column: ${index % 2 + 1}`
+            : ''}
           role="button"
           aria-label="${tool.tooltip}"
           class="${[
