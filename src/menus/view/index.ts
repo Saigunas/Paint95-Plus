@@ -44,7 +44,7 @@ export const viewMenu: MenuEntry = {
       entries: [
         {
           caption: 'Horizontal',
-          mnemonic: 'S',
+          mnemonic: 'H',
           helpText: 'Shows the classic tool box at the left of the canvas.',
           instance: new ToolLayoutAction('sidebar'),
         },
