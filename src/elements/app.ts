@@ -287,13 +287,20 @@ export class App extends LitElement {
       }
 
       div.layout.sidebar div.work-area > paint-tool-bar.left {
+        flex: 0 0 57px;
         width: 57px;
         min-width: 57px;
       }
 
       div.layout.sidebar div.work-area > paint-tool-bar.right {
+        flex: 0 0 57px;
         width: 57px;
         min-width: 57px;
+      }
+
+      div.layout.sidebar div.work-area > paint-canvas {
+        flex: 1 1 0;
+        min-width: 0;
       }
 
       div.work-area > paint-canvas {
