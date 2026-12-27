@@ -7,6 +7,10 @@ export class ToolBar extends LitElement {
     return css`
       :host {
         background-color: var(--button-face);
+        background-image: var(--app-background-image, none);
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
         padding-right: 1px;
       }
     `;
