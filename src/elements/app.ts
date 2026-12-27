@@ -149,7 +149,7 @@ export class App extends LitElement {
          */
         min-width: 267px;
         min-height: 374px;
-        background-color: var(--canvas);
+        background-color: var(--button-face);
         color: var(--button-text);
         isolation: isolate;
 

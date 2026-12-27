@@ -371,6 +371,11 @@ export class Canvas extends LitElement {
        * of the application instead of those of the browser.
        */
       div.scroll-container {
+        background-color: var(--canvas);
+        background-image: var(--canvas-image, none);
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
         overflow: auto;
         touch-action: none;
         scrollbar-width: none;

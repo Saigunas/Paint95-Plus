@@ -5,10 +5,10 @@ const LEGACY_DEFAULT_THEME_ID = 'default';
 export const THEMES_KEY = 'paint.themes';
 
 export const THEME_ITEMS = [
-  { property: '--canvas', label: 'App background', defaultColor: '#808080' },
+  { property: '--canvas', label: 'Canvas Background', defaultColor: '#808080' },
   {
     property: '--button-face',
-    label: 'Control background',
+    label: 'App background',
     defaultColor: '#C0C0C0',
   },
   {
@@ -156,12 +156,9 @@ export function applyTheme(host: HTMLElement, theme?: Theme): void {
       host.style.removeProperty(property);
     }
   }
-  host.style.backgroundImage = theme?.backgroundImage
+  host.style.setProperty('--canvas-image', theme?.backgroundImage
     ? `url("${theme.backgroundImage}")`
-    : '';
-  host.style.backgroundSize = theme?.backgroundImage ? 'cover' : '';
-  host.style.backgroundPosition = theme?.backgroundImage ? 'center' : '';
-  host.style.backgroundRepeat = theme?.backgroundImage ? 'no-repeat' : '';
+    : 'none');
 }
 
 export function applyStoredTheme(host: HTMLElement): void {
