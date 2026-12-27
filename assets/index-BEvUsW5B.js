@@ -1815,21 +1815,28 @@ Close some programs, and then try again.`,`error`,`Paint`)}var Oa=`paint.canvasS
       }
 
       .colors {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) max-content;
-        align-items: center;
-        row-gap: 3px;
+        min-width: 0;
         margin: 0;
         padding: 7px 8px;
       }
 
-      .colors label {
+      .color-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 3px;
+      }
+
+      .color-row > label {
         min-height: 23px;
         display: flex;
         align-items: center;
       }
 
       input[type='color'] {
+        box-sizing: border-box;
+        justify-self: end;
         width: 42px;
         height: 24px;
         padding: 1px;
@@ -1931,6 +1938,7 @@ Close some programs, and then try again.`,`error`,`Paint`)}var Oa=`paint.canvasS
           <fieldset class="colors">
             <legend>App colors</legend>
             ${gm.map(({property:e,label:t})=>m`
+              <div class="color-row">
               <label for="${this.inputId(e)}">${t}</label>
               ${e===`--canvas`?m`<div class="app-background-controls">
                     <label class="upload-image ${this.isPresetSelected?`disabled`:``}">Upload image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" ?disabled="${this.isPresetSelected}" @change="${e=>this.uploadBackground(e)}" /></label>
@@ -1950,6 +1958,7 @@ Close some programs, and then try again.`,`error`,`Paint`)}var Oa=`paint.canvasS
                     ?disabled="${this.isPresetSelected}"
                     @input="${t=>this.changeColor(e,t.currentTarget.value)}"
                   />`}
+              </div>
             `)}
           </fieldset>
           <div class="message" role="status">${this.message}</div>
