@@ -38,7 +38,8 @@ try {
 
     $port = $null
     $startServer = $false
-    foreach ($candidate in @(4173, 5173)) {
+    $sourceHash = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'src\elements\tool-box.ts') -Algorithm SHA256).Hash
+    foreach ($candidate in @(4173, 5173, 5174, 5175, 5176)) {
         $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $candidate)
         try {
             $probe.Start()
@@ -49,8 +50,8 @@ try {
         } catch {
             $probe.Stop()
             try {
-                $existing = Invoke-WebRequest -Uri "http://127.0.0.1:$candidate/" -UseBasicParsing -TimeoutSec 2
-                if ($existing.StatusCode -eq 200 -and $existing.Content.Contains('<title>Paint95+</title>')) {
+                $existing = Invoke-WebRequest -Uri "http://127.0.0.1:$candidate/__paint_source_version" -UseBasicParsing -TimeoutSec 2
+                if ($existing.StatusCode -eq 200 -and $existing.Content.Trim() -eq $sourceHash) {
                     $port = $candidate
                     break
                 }
@@ -61,7 +62,7 @@ try {
         }
     }
     if (-not $port) {
-        throw 'Ports 4173 and 5173 are both busy. Close the other local Paint95+ server and try again.'
+        throw 'The available Paint95+ Dev ports are busy. Close the older Dev servers and try again.'
     }
     $url = "http://127.0.0.1:$port/"
 
