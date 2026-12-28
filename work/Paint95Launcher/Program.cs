@@ -307,13 +307,41 @@ internal static class Program
     {
         if (IsZoomed(window))
             ShowWindow(window, 9);
-        if (!SetWindowPos(window, IntPtr.Zero, 0, 0, size.Width, size.Height,
-            SwpNoMove | SwpNoZOrder | SwpNoActivate))
+        var position = LoadWindowPosition(size);
+        if (!SetWindowPos(window, IntPtr.Zero, position?.X ?? 0, position?.Y ?? 0, size.Width, size.Height,
+            (position is null ? SwpNoMove : 0) | SwpNoZOrder | SwpNoActivate))
             throw new InvalidOperationException("Paint95+ could not restore its saved window size.");
     }
+
+    private static Point? LoadWindowPosition((int Width, int Height) size)
+    {
+        try
+        {
+            var saved = JsonSerializer.Deserialize<WindowPosition>(File.ReadAllText(GetWindowPositionPath()));
+            if (saved is null) return null;
+            var screen = Screen.AllScreens.FirstOrDefault(item => item.DeviceName == saved.Monitor);
+            if (screen is null)
+            {
+                var area = Screen.PrimaryScreen!.WorkingArea;
+                return new Point(area.Left + Math.Max(0, (area.Width - size.Width) / 2),
+                    area.Top + Math.Max(0, (area.Height - size.Height) / 2));
+            }
+            var bounds = screen.Bounds;
+            var work = screen.WorkingArea;
+            var x = bounds.Left + saved.OffsetX;
+            var y = bounds.Top + saved.OffsetY;
+            // Keep the title bar reachable if the monitor resolution changed.
+            x = Math.Clamp(x, work.Left - Math.Max(0, size.Width - 80), work.Right - 80);
+            y = Math.Clamp(y, work.Top, Math.Max(work.Top, work.Bottom - 32));
+            return new Point(x, y);
+        }
+        catch { return null; }
+    }
+
     private static void TrackWindowSize(IntPtr window)
     {
         (int Width, int Height) previous = (0, 0);
+        WindowPosition? previousPosition = null;
         while (IsWindow(window))
         {
             if (!IsIconic(window) && !IsZoomed(window) && GetWindowRect(window, out var rect))
@@ -323,6 +351,23 @@ internal static class Program
                 var screen = Screen.FromHandle(window).Bounds;
                 var fullScreen = rect.Left <= screen.Left + 2 && rect.Top <= screen.Top + 2 &&
                     rect.Right >= screen.Right - 2 && rect.Bottom >= screen.Bottom - 2;
+                if (!fullScreen)
+                {
+                    var monitor = Screen.FromHandle(window);
+                    var position = new WindowPosition(monitor.DeviceName,
+                        rect.Left - monitor.Bounds.Left, rect.Top - monitor.Bounds.Top);
+                    if (position != previousPosition)
+                    {
+                        try
+                        {
+                            var path = GetWindowPositionPath();
+                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                            File.WriteAllText(path, JsonSerializer.Serialize(position));
+                            previousPosition = position;
+                        }
+                        catch { /* Retry on the next poll. */ }
+                    }
+                }
                 if (!fullScreen && WindowSettingsStore.ValidSize(width, height) && previous != (width, height))
                 {
                     previous = (width, height);
@@ -384,7 +429,12 @@ internal static class Program
         "Paint95",
         "window-size.json");
 
+    private static string GetWindowPositionPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Paint95", "window-position.json");
+
     private sealed record WindowSize(int Width, int Height);
+    private sealed record WindowPosition(string Monitor, int OffsetX, int OffsetY);
 
     private delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
 
