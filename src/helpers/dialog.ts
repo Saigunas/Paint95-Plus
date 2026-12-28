@@ -53,6 +53,10 @@ export function isDialogOpen(owner?: Node | null): boolean {
  */
 export function showDialog(
   owner: Node | null,
+  selector: 'paint-dialog-window-size',
+): Promise<void>;
+export function showDialog(
+  owner: Node | null,
   selector: 'paint-dialog-default-colors',
 ): Promise<void>;
 export function showDialog(

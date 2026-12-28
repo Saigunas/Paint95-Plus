@@ -8,5 +8,6 @@ import './stretch-skew';
 import './text-toolbar';
 import './themes';
 import './default-colors';
+import './window-size';
 import './thumbnail';
 import './message-box';

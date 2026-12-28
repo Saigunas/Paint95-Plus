@@ -14,7 +14,7 @@ try {
     if (-not (Test-Path -LiteralPath $projectRoot)) {
         New-Item -ItemType Directory -Path $projectRoot | Out-Null
     }
-    foreach ($item in @('package.json', 'package-lock.json', 'tsconfig.json', 'index.html', 'vite.config.mjs', 'src', 'public', 'types')) {
+    foreach ($item in @('package.json', 'package-lock.json', 'tsconfig.json', 'index.html', 'vite.config.mjs', 'window-settings.mjs', 'src', 'public', 'types')) {
         Copy-Item -LiteralPath (Join-Path $repoRoot $item) -Destination $projectRoot -Recurse -Force
     }
 
@@ -113,18 +113,14 @@ try {
         }
     }
 
-    $browsers = @(
-        (Join-Path $env:ProgramFiles 'BraveSoftware\Brave-Browser\Application\brave.exe'),
-        (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\Application\brave.exe'),
-        (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
-    )
-    $browser = $browsers | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if ($browser) {
-        Start-Process -FilePath $browser -ArgumentList @('--app=' + $url, '--new-window')
-    } else {
-        Start-Process -FilePath $url
+    $launcher = Join-Path $repoRoot 'outputs\portable\Paint95+.exe'
+    if (-not (Test-Path -LiteralPath $launcher)) {
+        throw 'Build Paint95+ once to provide the window launcher, then retry Dev.'
     }
+    Start-Process -FilePath $launcher -ArgumentList @('--dev-url', $url) -Wait
+}
+finally {
+    if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
 }
 catch {
     $_.ToString() | Set-Content -LiteralPath (Join-Path $runtimeRoot 'last-launch-error.txt')

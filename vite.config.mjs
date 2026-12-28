@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { windowSettingsMiddleware } from './window-settings.mjs';
 
 export default {
   base: './',
   plugins: [{
     name: 'paint-dev-source-version',
     configureServer(server) {
+      server.middlewares.use('/__paint_window_settings', windowSettingsMiddleware);
       server.middlewares.use('/__paint_dev_stop', (request, response) => {
         if (request.method !== 'POST') {
           response.statusCode = 405;

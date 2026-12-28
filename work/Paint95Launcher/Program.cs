@@ -16,8 +16,15 @@ internal static class Program
     private const int DefaultHeight = 780;
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        if (args.Length == 2 && args[0] == "--dev-url" &&
+            Uri.TryCreate(args[1], UriKind.Absolute, out var devUrl) && devUrl.IsLoopback)
+        {
+            OpenAppWindow(devUrl.ToString());
+            return;
+        }
         byte[] appArchive;
         using (var resource = typeof(Program).Assembly.GetManifestResourceStream(ResourceName))
         {
@@ -47,10 +54,21 @@ internal static class Program
         var appUrl = "http://127.0.0.1:" + port + "/";
         _ = ServeRequestsAsync(listener, appArchive);
 
+        try
+        {
+            OpenAppWindow(appUrl);
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    private static void OpenAppWindow(string appUrl)
+    {
         var browser = FindBrowser();
         if (browser is null)
         {
-            listener.Stop();
             ShowError("Paint95+ needs Brave, Microsoft Edge, or Google Chrome installed.");
             return;
         }
@@ -75,10 +93,6 @@ internal static class Program
         catch (Exception error)
         {
             ShowError("Paint95+ could not open its app window.\n" + error.Message);
-        }
-        finally
-        {
-            listener.Stop();
         }
     }
 
@@ -139,9 +153,12 @@ internal static class Program
                     return;
 
                 string? header;
+                var contentLength = 0;
                 do
                 {
                     header = await reader.ReadLineAsync();
+                    if (header?.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) == true)
+                        int.TryParse(header.Split(':', 2)[1].Trim(), out contentLength);
                 } while (!string.IsNullOrEmpty(header));
 
                 var parts = requestLine.Split(' ', 3);
@@ -152,6 +169,31 @@ internal static class Program
                 }
 
                 var isHead = parts[0].Equals("HEAD", StringComparison.OrdinalIgnoreCase);
+                if (parts[1].Split('?', 2)[0] == "/__paint_window_settings")
+                {
+                    byte[] settingsBody;
+                    if (parts[0] == "GET")
+                        settingsBody = JsonSerializer.SerializeToUtf8Bytes(WindowSettingsStore.Load(), WindowSettingsStore.Json);
+                    else if (parts[0] == "POST" && contentLength is > 0 and <= 1024)
+                    {
+                        var chars = new char[contentLength];
+                        var count = await reader.ReadBlockAsync(chars, 0, chars.Length);
+                        var settings = JsonSerializer.Deserialize<WindowSettings>(new string(chars, 0, count), WindowSettingsStore.Json);
+                        if (settings is null || !WindowSettingsStore.Save(settings))
+                        {
+                            await WriteResponse(stream, 400, "Bad Request", "application/json", "{}"u8.ToArray(), false);
+                            return;
+                        }
+                        settingsBody = JsonSerializer.SerializeToUtf8Bytes(settings, WindowSettingsStore.Json);
+                    }
+                    else
+                    {
+                        await WriteResponse(stream, 405, "Method Not Allowed", "application/json", "{}"u8.ToArray(), false);
+                        return;
+                    }
+                    await WriteResponse(stream, 200, "OK", "application/json", settingsBody, false);
+                    return;
+                }
                 if (!isHead && !parts[0].Equals("GET", StringComparison.OrdinalIgnoreCase))
                 {
                     await WriteResponse(stream, 405, "Method Not Allowed", "text/plain", Array.Empty<byte>(), false);
@@ -239,13 +281,14 @@ internal static class Program
 
     private static (int Width, int Height) LoadWindowSize()
     {
+        var settings = WindowSettingsStore.Load();
         try
         {
             var path = GetWindowSizePath();
-            if (File.Exists(path))
+            if (settings.RememberSize && File.Exists(path))
             {
                 var size = JsonSerializer.Deserialize<WindowSize>(File.ReadAllText(path));
-                if (size is { Width: >= 640 and <= 7680, Height: >= 480 and <= 4320 })
+                if (size is not null && WindowSettingsStore.ValidSize(size.Width, size.Height))
                     return (size.Width, size.Height);
             }
         }
@@ -253,7 +296,7 @@ internal static class Program
         {
             // Use the default size if the saved setting cannot be read.
         }
-        return (DefaultWidth, DefaultHeight);
+        return (settings.Width, settings.Height);
     }
 
     private const uint SwpNoMove = 0x0002;
@@ -270,19 +313,27 @@ internal static class Program
     }
     private static void TrackWindowSize(IntPtr window)
     {
+        (int Width, int Height) previous = (0, 0);
         while (IsWindow(window))
         {
             if (!IsIconic(window) && !IsZoomed(window) && GetWindowRect(window, out var rect))
             {
                 var width = rect.Right - rect.Left;
                 var height = rect.Bottom - rect.Top;
-                if (width >= 640 && height >= 480)
+                var screen = Screen.FromHandle(window).Bounds;
+                var fullScreen = rect.Left <= screen.Left + 2 && rect.Top <= screen.Top + 2 &&
+                    rect.Right >= screen.Right - 2 && rect.Bottom >= screen.Bottom - 2;
+                if (!fullScreen && WindowSettingsStore.ValidSize(width, height) && previous != (width, height))
                 {
+                    previous = (width, height);
                     try
                     {
-                        var path = GetWindowSizePath();
-                        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                        File.WriteAllText(path, JsonSerializer.Serialize(new WindowSize(width, height)));
+                        if (WindowSettingsStore.Load().RememberSize)
+                        {
+                            var path = GetWindowSizePath();
+                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                            File.WriteAllText(path, JsonSerializer.Serialize(new WindowSize(width, height)));
+                        }
                     }
                     catch
                     {

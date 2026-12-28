@@ -1,5 +1,6 @@
 import { CustomAction } from './custom';
 import { DefaultColorsAction } from './default-colors';
+import { WindowSizeAction } from './window-size';
 import { LargeSizeAction } from './large-size';
 import { NormalSizeAction } from './normal-size';
 import { TextToolbarAction } from './text-toolbar';
@@ -68,6 +69,11 @@ export const viewMenu: MenuEntry = {
       caption: 'Default Colors...',
       helpText: 'Sets the canvas and paintbrush colors for new pictures.',
       instance: new DefaultColorsAction(),
+    },
+    {
+      caption: 'Window Size...',
+      helpText: 'Sets the default window size and resize remembering.',
+      instance: new WindowSizeAction(),
     },
     {
       caption: 'Status Bar',
