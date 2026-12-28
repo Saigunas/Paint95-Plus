@@ -27,6 +27,8 @@ export class WindowSizeDialog extends LitElement {
     .content { padding: 12px; }
     .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     input[type='number'] { width: 80px; }
+    .current-size { display: flex; justify-content: flex-end; margin: -2px 0 10px; }
+    .current-size paint-button { width: 145px; height: 20px; font-size: 11px; }
     .actions { display: flex; justify-content: flex-end; gap: 5px; margin-top: 10px; }
   `;
 
@@ -68,6 +70,23 @@ export class WindowSizeDialog extends LitElement {
     } catch { this.message = 'Could not save window settings.'; }
   }
 
+  private useCurrentSize(): void {
+    const scale = window.devicePixelRatio || 1;
+    const width = Math.round(window.outerWidth * scale);
+    const height = Math.round(window.outerHeight * scale);
+    if (document.fullscreenElement ||
+        (window.outerWidth >= screen.width && window.outerHeight >= screen.height)) {
+      this.message = 'Exit fullscreen to use the window size.';
+      return;
+    }
+    if (width < 320 || width > 7680 || height < 240 || height > 4320) {
+      this.message = 'The current window size is outside the supported range.';
+      return;
+    }
+    this.settings = { ...this.settings, width, height };
+    this.message = 'Current size selected. Save to keep it.';
+  }
+
   render() {
     return html`
       <paint-window caption="Window Size" close @mousedown="${keepFocus}">
@@ -80,6 +99,9 @@ export class WindowSizeDialog extends LitElement {
             <input type="number" min="240" max="4320" .value="${String(this.settings.height)}"
               @input="${(event: Event) => this.settings = { ...this.settings, height: (event.target as HTMLInputElement).valueAsNumber }}" />
           </label>
+          <div class="current-size">
+            <paint-button @click="${() => this.useCurrentSize()}">Use current window size</paint-button>
+          </div>
           <label><input type="checkbox" .checked="${this.settings.rememberSize}"
             @change="${(event: Event) => this.settings = { ...this.settings, rememberSize: (event.target as HTMLInputElement).checked }}" /> Remember resized window</label>
           <p role="status">${this.message}</p>
