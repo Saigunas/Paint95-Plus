@@ -2014,8 +2014,10 @@ Close some programs, and then try again.`,`error`,`Paint`)}var Da=`paint.canvasS
     .content { padding: 12px; }
     .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     input[type='number'] { width: 80px; }
+    .current-size { display: flex; justify-content: flex-end; margin: -2px 0 10px; }
+    .current-size paint-button { width: 145px; height: 20px; font-size: 11px; }
     .actions { display: flex; justify-content: flex-end; gap: 5px; margin-top: 10px; }
-  `}firstUpdated(){vn(this,e=>mn(this,e)),this.load()}async load(){try{let e=await fetch(`/__paint_window_settings`);if(!e.ok)throw Error();let t=await e.json();if(!Number.isInteger(t.width)||!Number.isInteger(t.height)||typeof t.rememberSize!=`boolean`)throw Error();this.settings=t,this.available=!0,this.message=`Applies when the app is opened again.`}catch{this.message=`Window settings are available in the EXE and Dev app.`}}async save(){let{width:e,height:t}=this.settings;if(!Number.isInteger(e)||!Number.isInteger(t)||e<320||e>7680||t<240||t>4320)this.message=`Enter a width of 320–7680 and height of 240–4320.`;else try{if(!(await fetch(`/__paint_window_settings`,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify(this.settings)})).ok)throw Error();this.message=`Saved for the next launch.`}catch{this.message=`Could not save window settings.`}}render(){return m`
+  `}firstUpdated(){vn(this,e=>mn(this,e)),this.load()}async load(){try{let e=await fetch(`/__paint_window_settings`);if(!e.ok)throw Error();let t=await e.json();if(!Number.isInteger(t.width)||!Number.isInteger(t.height)||typeof t.rememberSize!=`boolean`)throw Error();this.settings=t,this.available=!0,this.message=`Applies when the app is opened again.`}catch{this.message=`Window settings are available in the EXE and Dev app.`}}async save(){let{width:e,height:t}=this.settings;if(!Number.isInteger(e)||!Number.isInteger(t)||e<320||e>7680||t<240||t>4320)this.message=`Enter a width of 320–7680 and height of 240–4320.`;else try{if(!(await fetch(`/__paint_window_settings`,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify(this.settings)})).ok)throw Error();this.message=`Saved for the next launch.`}catch{this.message=`Could not save window settings.`}}useCurrentSize(){let e=window.devicePixelRatio||1,t=Math.round(window.outerWidth*e),n=Math.round(window.outerHeight*e);document.fullscreenElement||window.outerWidth>=screen.width&&window.outerHeight>=screen.height?this.message=`Exit fullscreen to use the window size.`:t<320||t>7680||n<240||n>4320?this.message=`The current window size is outside the supported range.`:(this.settings={...this.settings,width:t,height:n},this.message=`Current size selected. Save to keep it.`)}render(){return m`
       <paint-window caption="Window Size" close @mousedown="${Ct}">
         <div class="content">
           <label class="row">Default width (px)
@@ -2026,6 +2028,9 @@ Close some programs, and then try again.`,`error`,`Paint`)}var Da=`paint.canvasS
             <input type="number" min="240" max="4320" .value="${String(this.settings.height)}"
               @input="${e=>this.settings={...this.settings,height:e.target.valueAsNumber}}" />
           </label>
+          <div class="current-size">
+            <paint-button @click="${()=>this.useCurrentSize()}">Use current window size</paint-button>
+          </div>
           <label><input type="checkbox" .checked="${this.settings.rememberSize}"
             @change="${e=>this.settings={...this.settings,rememberSize:e.target.checked}}" /> Remember resized window</label>
           <p role="status">${this.message}</p>
