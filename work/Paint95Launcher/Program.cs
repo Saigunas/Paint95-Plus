@@ -74,6 +74,7 @@ internal static class Program
         }
 
         var size = LoadWindowSize();
+        var position = LoadWindowPosition(size);
         var previousWindows = GetPaintWindows().Select(window => window.Handle).ToHashSet();
         try
         {
@@ -81,6 +82,8 @@ internal static class Program
             start.ArgumentList.Add("--app=" + appUrl);
             start.ArgumentList.Add("--new-window");
             start.ArgumentList.Add("--window-size=" + size.Width + "," + size.Height);
+            if (position is Point origin)
+                start.ArgumentList.Add("--window-position=" + origin.X + "," + origin.Y);
             if (Process.Start(start) is null)
                 throw new InvalidOperationException("The browser did not start.");
 
